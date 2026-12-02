@@ -81,8 +81,8 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       <div className="dash-nav-list">{sections.map(([name,Icon])=><button key={name} className={"dash-nav "+(active===name?"selected":"")} onClick={()=>open(name)}><Icon size={19}/><span>{name}</span>{active===name&&<i/>}</button>)}</div>
       <div className="dash-auth-actions"><button onClick={onSignIn}><LogIn size={18}/><span>Login / Sign in</span></button><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
     </aside>
-    <main className="main-area"><header className="topbar"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h1>{active==="Overview"?"My User Dashboard":active}</h1></div><div className="top-actions"><span className="online-dot"/>Account workspace</div></header>
-      <div className="page-content"><div className="welcome-strip"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h2>{active==="Overview"?"Everything in one place.":active}</h2><p>Access and manage your Sri Amirthaa account.</p></div></div>
+    <main className="main-area">
+      <div className="page-content">
         <div className="content-head"><div><span className="eyebrow">ACCOUNT CENTRE</span><h2>{active==="Overview"?"Your dashboard":active}</h2></div><label className="search-box"><Search size={16}/><input placeholder="Search sections" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
         {notice&&<div className="notice" role="status">{notice}</div>}{content()}
         {active==="Overview"&&query&&<div className="search-results">{visible.map(([n,Icon])=><button key={n} onClick={()=>open(n)}><Icon size={17}/>{n}<ChevronRight size={16}/></button>)}</div>}

@@ -34,7 +34,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
     let alive = true;
     (async () => {
       const [{ data: people, error: peopleError }, { data: payments, error: paymentsError }] = await Promise.all([
-        supabase.from("profiles").select("id,email,full_name,phone,avatar_url,created_at,last_sign_in_at").order("created_at", { ascending: false }),
+        supabase.from("profiles").select("id,email,full_name,phone,avatar_url,created_at,last_sign_in_at,account_role").eq("account_role","customer").order("created_at", { ascending: false }),
         supabase.from("admin_payment_records").select("id,customer_id,customer_email,amount,payment_date,payment_time,method,upi_id,bank_last4,created_at").order("created_at", { ascending: false })
       ]);
       if (!alive) return;

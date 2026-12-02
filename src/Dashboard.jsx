@@ -27,7 +27,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       const metadata = user.user_metadata || {};
       setProfile(current => ({
         ...current,
-        name: current.name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "",
+        name: metadata.full_name || metadata.name || current.name || user.email?.split("@")[0] || "",
         email: user.email || current.email,
         avatar: metadata.avatar_url || metadata.picture || current.avatar || "",
         emailVerified: Boolean(user.email_confirmed_at)

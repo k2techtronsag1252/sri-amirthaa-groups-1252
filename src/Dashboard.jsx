@@ -12,7 +12,7 @@ const sections = [
 const storageKey = "1252-dash-react-";
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(storageKey + key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => localStorage.setItem(storageKey + key, JSON.stringify(value));
-function App() {
+function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);

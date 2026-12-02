@@ -5,6 +5,24 @@ import AuthPage from "./AuthPage.jsx";
 import { supabase } from "./supabase.js";
 import "./home.css";
 
+
+function ResetPasswordPage({onSuccess}) {
+  const [password,setPassword]=React.useState("");
+  const [confirm,setConfirm]=React.useState("");
+  const [busy,setBusy]=React.useState(false);
+  const [error,setError]=React.useState("");
+  const [message,setMessage]=React.useState("");
+  const submit=async(e)=>{e.preventDefault();setError("");setMessage("");
+    if(password.length<8||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||!/[0-9]/.test(password)||!/[^A-Za-z0-9]/.test(password)){setError("Use at least 8 characters with uppercase, lowercase, number and special character.");return;}
+    if(password!==confirm){setError("Passwords do not match.");return;}
+    setBusy(true);
+    try { const result=await supabase.auth.updateUser({password:password,data:{password_set:true}}); if(result.error) throw result.error; setMessage("Password updated. You can return to your dashboard."); }
+    catch(err){setError(err.message||"Password reset failed. Open the latest reset link and try again.");}
+    finally {setBusy(false);}
+  };
+  return <div className="auth-page"><section className="auth-card"><div className="auth-brand"><h1>Set a new password</h1><p>Create a new password for your Sri Amirthaa account.</p></div><form className="auth-form" onSubmit={submit}><label>New password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={8} required/></label><label>Confirm new password<input type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" minLength={8} required/></label><p className="security-hint">At least 8 characters, including uppercase, lowercase, a number and a special character.</p><button className="auth-submit" disabled={busy}>{busy?"Updating…":"Update Password"}</button></form>{error&&<div className="auth-message auth-error" role="alert">{error}</div>}{message&&<div className="auth-message" role="status">{message}</div>}<button className="auth-back" onClick={onSuccess}>Return to dashboard</button></section></div>;
+}
+
 function OAuthCallback({onSuccess}) {
   const [message,setMessage]=React.useState("Google sign-in complete. Opening your dashboard…");
   React.useEffect(()=>{let live=true; (async()=>{try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data.session){if(live)onSuccess();}else{throw new Error("Google returned without an active session. Please try again.");}}catch(e){if(live)setMessage(e.message||"Google sign-in could not be completed.");}})();return()=>{live=false}},[onSuccess]);
@@ -27,7 +45,7 @@ export default function App() {
       if ((current === "/dashboard" || current.startsWith("/dashboard/")) && !signedIn) {
         window.history.replaceState({}, "", "/auth");
         setPath("/auth");
-      } else if (current.startsWith("/auth") && signedIn) {
+      } else if (current.startsWith("/auth") && !current.startsWith("/auth/reset-password") && signedIn) {
         window.history.replaceState({}, "", "/dashboard");
         setPath("/dashboard");
       }
@@ -36,7 +54,7 @@ export default function App() {
       if (!alive) return;
       const signedIn = Boolean(session);
       setAuthenticated(signedIn);
-      if (signedIn && window.location.pathname.startsWith("/auth")) {
+      if (signedIn && window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/auth/reset-password")) {
         window.history.replaceState({}, "", "/dashboard");
         setPath("/dashboard");
       }
@@ -63,6 +81,7 @@ export default function App() {
 
   if (!authReady) return <div className="auth-loading">Sri Amirthaa Groups 1252</div>;
   if (path === "/auth/callback") return <OAuthCallback onSuccess={() => go("/dashboard")} />;
+  if (path === "/auth/reset-password") return <ResetPasswordPage onSuccess={() => go("/dashboard")} />;
   if (path === "/auth" || path.startsWith("/auth/")) {
     return <AuthPage onBack={() => go("/")} />;
   }

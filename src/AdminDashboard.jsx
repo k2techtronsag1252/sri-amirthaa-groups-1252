@@ -210,7 +210,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
             </section>
           </div>
         )}
-        {!["Dashboard Overview","Repayments Management","Subscription Plan Management"].includes(active) && <section className="admin-panel"><h3>{active}</h3><p className="admin-muted">இந்த management section-ன் செயல்பாடுகள் அடுத்த கட்டத்தில் அமைக்கப்படும். தற்போதைக்கு dashboard navigation மற்றும் layout தயாராக உள்ளது.</p></section>}
+        {!["Dashboard Overview","Customer Management","Repayments Management","Subscription Plan Management"].includes(active) && <section className="admin-panel"><h3>{active}</h3><p className="admin-muted">இந்த management section-ன் செயல்பாடுகள் அடுத்த கட்டத்தில் அமைக்கப்படும். தற்போதைக்கு dashboard navigation மற்றும் layout தயாராக உள்ளது.</p></section>}
       </div>
       <footer className="admin-footer">Sri Amirthaa Groups 1252 <span>Admin workspace · Preview</span></footer>
     </main>

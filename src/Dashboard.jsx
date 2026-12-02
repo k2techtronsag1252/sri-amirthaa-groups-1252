@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
 import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LockKeyhole, KeyRound, Mail } from "lucide-react";
+import AdminDashboard from "./AdminDashboard.jsx";
 
 const sections = [
   ["My Profile", UserRound], ["My Addresses", MapPin], ["My Orders", Package],
@@ -21,12 +22,14 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const handleSidebarTouchEnd = e => { if (sidebarTouchStart.current === null) return; const delta = e.changedTouches[0].clientX - sidebarTouchStart.current; if (delta > 35) setExpanded(true); else if (delta < -35) setExpanded(false); sidebarTouchStart.current = null; };
   const signOut = async () => { await supabase.auth.signOut(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"", avatar:"", emailVerified:false }));
+  const [accountRole, setAccountRole] = useState("customer");
   useEffect(() => {
     let active = true;
     supabase.auth.getUser().then(({ data, error }) => {
       if (!active || error || !data?.user) return;
       const user = data.user;
       const metadata = user.user_metadata || {};
+      setAccountRole(user.app_metadata?.role === "super_admin" ? "super_admin" : "customer");
       setProfile(current => ({
         ...current,
         name: metadata.full_name || metadata.name || current.name || user.email?.split("@")[0] || "",
@@ -130,6 +133,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
     if(["Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy","About Us","De-activate my Account","Delete my Account"].includes(active)) return card(active,<p className="muted">This information page will be published after the official policy content is approved.</p>);
     return card(active,<p className="muted">This section is ready for its service integration.</p>);
   };
+  if (accountRole === "super_admin") return <AdminDashboard onSignOut={signOut} adminEmail={profile.email} />;
   return <div className="app-shell">
     <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")} onTouchStart={handleSidebarTouchStart} onTouchEnd={handleSidebarTouchEnd}>
       <button className="dash-toggle" title="Expand sidebar" onClick={()=>setExpanded(v=>!v)}><PanelLeft size={20}/></button>

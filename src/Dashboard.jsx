@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
-import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LogIn } from "lucide-react";
+import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft } from "lucide-react";
 
 const sections = [
   ["My Profile", UserRound], ["My Addresses", MapPin], ["My Orders", Package],
@@ -14,7 +14,6 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(s
 const write = (key, value) => localStorage.setItem(storageKey + key, JSON.stringify(value));
 function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [active, setActive] = useState("Overview");
-  const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const sidebarTouchStart = useRef(null);
@@ -40,7 +39,6 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   }, []);
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");
-  const visible = useMemo(() => sections.filter(([name]) => name.toLowerCase().includes(query.toLowerCase())), [query]);
   const saveProfile = (e) => { e.preventDefault(); write("profile", profile); setNotice("Profile saved on this device."); };
   const addItem = (key, value) => { if (!value.trim()) return; const next={...items,[key]:[...(items[key]||[]),value.trim()]}; setItems(next); write("items",next); setNotice("Saved."); };
   const removeItem = (key, index) => { const next={...items,[key]:(items[key]||[]).filter((_,i)=>i!==index)}; setItems(next); write("items",next); };
@@ -79,16 +77,16 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   return <div className="app-shell">
     <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")} onTouchStart={handleSidebarTouchStart} onTouchEnd={handleSidebarTouchEnd}>
       <button className="dash-toggle" title="Expand sidebar" onClick={()=>setExpanded(v=>!v)}><PanelLeft size={20}/></button>
+      <button className="dash-nav dash-home-link" onClick={()=>window.location.assign("/")}><ArrowLeft size={19}/><span>Main Page</span></button>
       <button className={"dash-nav "+(active==="Overview"?"selected":"")} onClick={()=>open("Overview")}><LayoutDashboard size={19}/><span>Dashboard Overview</span></button>
       <div className="dash-caption">YOUR ACCOUNT</div>
       <div className="dash-nav-list">{sections.map(([name,Icon])=><button key={name} className={"dash-nav "+(active===name?"selected":"")} onClick={()=>open(name)}><Icon size={19}/><span>{name}</span>{active===name&&<i/>}</button>)}</div>
-      <div className="dash-auth-actions"><button onClick={onSignIn}><LogIn size={18}/><span>Login / Sign in</span></button><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
+      <div className="dash-auth-actions"><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
     </aside>
     <main className="main-area">
       <div className="page-content">
-        <div className="content-head"><div><span className="eyebrow">ACCOUNT CENTRE</span><h2>{active==="Overview"?"Your dashboard":active}</h2></div><label className="search-box"><Search size={16}/><input placeholder="Search sections" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
+        <div className="content-head"><div><span className="eyebrow">ACCOUNT CENTRE</span><h2>{active==="Overview"?"Your dashboard":active}</h2></div></div>
         {notice&&<div className="notice" role="status">{notice}</div>}{content()}
-        {active==="Overview"&&query&&<div className="search-results">{visible.map(([n,Icon])=><button key={n} onClick={()=>open(n)}><Icon size={17}/>{n}<ChevronRight size={16}/></button>)}</div>}
       </div>
       <footer className="footer"><b>Sri Amirthaa Groups 1252</b><span>Customer dashboard preview · Account data in this preview is saved on this device only.</span></footer>
     </main>

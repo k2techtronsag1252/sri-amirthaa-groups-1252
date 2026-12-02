@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { supabase } from "./supabase.js";
+
+const AUTH_REDIRECT_URL = "https://dashboard-react-build-sri-amirthaa-groups-1252.k2-techtron-sag1252.workers.dev";
 export default function AuthPage({ onBack }) {
   const [mode,setMode]=useState("signin"); const [method,setMethod]=useState("email");
   const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [phone,setPhone]=useState(""); const [otp,setOtp]=useState("");
   const [otpSent,setOtpSent]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState("");
   const run=async(fn)=>{setBusy(true);setError("");setMessage("");try{const {error}=await fn();if(error)throw error;}catch(e){setError(e.message||"Authentication failed. Please try again.");}finally{setBusy(false);}};
-  const emailSubmit=async(e)=>{e.preventDefault();setBusy(true);setError("");setMessage("");try{const result=mode==="signup"?await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+"/auth"}}):await supabase.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(mode==="signup"&&!result.data.session)setMessage("Account created. Check your email to confirm your address, then sign in.");}catch(e){setError(e.message||"Authentication failed. Please try again.");}finally{setBusy(false);}};
-  const google=()=>run(()=>supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin+"/auth/callback"}}));
+  const emailSubmit=async(e)=>{e.preventDefault();setBusy(true);setError("");setMessage("");try{const result=mode==="signup"?await supabase.auth.signUp({email,password,options:{emailRedirectTo:AUTH_REDIRECT_URL+"/auth"}}):await supabase.auth.signInWithPassword({email,password});if(result.error)throw result.error;if(mode==="signup"&&!result.data.session)setMessage("Account created. Check your email to confirm your address, then sign in.");}catch(e){setError(e.message||"Authentication failed. Please try again.");}finally{setBusy(false);}};
+  const google=()=>run(()=>supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:AUTH_REDIRECT_URL+"/auth/callback"}}));
   const sendOtp=(e)=>{e.preventDefault();run(async()=>{const result=await supabase.auth.signInWithOtp({phone});if(!result.error)setOtpSent(true);return result;});};
   const verifyOtp=(e)=>{e.preventDefault();run(()=>supabase.auth.verifyOtp({phone,token:otp,type:"sms"}));};
   return <div className="auth-page"><section className="auth-card"><div className="auth-brand"><img src="/sri-amirthaa-sidebar-logo.png" alt="Sri Amirthaa Groups 1252"/><h1>{mode==="signin"?"Welcome back":"Create your account"}</h1><p>Sign in to continue to My User Dashboard</p></div>

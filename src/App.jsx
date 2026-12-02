@@ -24,9 +24,32 @@ function ResetPasswordPage({onSuccess}) {
 }
 
 function OAuthCallback({onSuccess}) {
-  const [message,setMessage]=React.useState("Google sign-in complete. Opening your dashboard…");
-  React.useEffect(()=>{let live=true; (async()=>{try{const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data.session){if(live)onSuccess();}else{throw new Error("Google returned without an active session. Please try again.");}}catch(e){if(live)setMessage(e.message||"Google sign-in could not be completed.");}})();return()=>{live=false}},[onSuccess]);
-  return <div className="auth-loading">{message}</div>;
+  const [message,setMessage]=React.useState("Completing Google sign-in…");
+  React.useEffect(()=>{
+    let live=true;
+    (async()=>{
+      try {
+        const url=new URL(window.location.href);
+        const hashParams=new URLSearchParams(url.hash.replace(/^#/,""));
+        const providerError=url.searchParams.get("error_description")||url.searchParams.get("error")||hashParams.get("error_description")||hashParams.get("error");
+        if(providerError) throw new Error(providerError);
+        const code=url.searchParams.get("code");
+        if(code) {
+          const {error}=await supabase.auth.exchangeCodeForSession(code);
+          if(error) throw error;
+        }
+        const {data,error}=await supabase.auth.getSession();
+        if(error) throw error;
+        if(!data.session) throw new Error("Google sign-in returned without an active session. Please try again.");
+        window.history.replaceState({}, "", "/auth/callback");
+        if(live) onSuccess();
+      } catch(e) {
+        if(live) setMessage(e.message||"Google sign-in could not be completed. Please return to login and try again.");
+      }
+    })();
+    return ()=>{live=false;};
+  },[onSuccess]);
+  return <div className="auth-loading" role="status">{message}</div>;
 }
 
 export default function App() {
@@ -36,16 +59,17 @@ export default function App() {
 
   React.useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return;
-      const signedIn = Boolean(data.session);
+      if (error) console.error("Session restore failed:", error);
+      const signedIn = Boolean(data?.session);
       setAuthenticated(signedIn);
       setAuthReady(true);
       const current = window.location.pathname;
       if ((current === "/dashboard" || current.startsWith("/dashboard/")) && !signedIn) {
         window.history.replaceState({}, "", "/auth");
         setPath("/auth");
-      } else if (current.startsWith("/auth") && !current.startsWith("/auth/reset-password") && signedIn) {
+      } else if (current.startsWith("/auth") && !current.startsWith("/auth/reset-password") && !current.startsWith("/auth/callback") && signedIn) {
         window.history.replaceState({}, "", "/dashboard");
         setPath("/dashboard");
       }
@@ -54,7 +78,7 @@ export default function App() {
       if (!alive) return;
       const signedIn = Boolean(session);
       setAuthenticated(signedIn);
-      if (signedIn && window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/auth/reset-password")) {
+      if (signedIn && window.location.pathname.startsWith("/auth") && !window.location.pathname.startsWith("/auth/reset-password") && !window.location.pathname.startsWith("/auth/callback")) {
         window.history.replaceState({}, "", "/dashboard");
         setPath("/dashboard");
       }
@@ -78,9 +102,15 @@ export default function App() {
     setPath(destination);
     window.scrollTo(0, 0);
   };
+  const finishOAuth = React.useCallback(() => {
+    setAuthenticated(true);
+    window.history.replaceState({}, "", "/dashboard");
+    setPath("/dashboard");
+    window.scrollTo(0, 0);
+  }, []);
 
   if (!authReady) return <div className="auth-loading">Sri Amirthaa Groups 1252</div>;
-  if (path === "/auth/callback") return <OAuthCallback onSuccess={() => go("/dashboard")} />;
+  if (path === "/auth/callback") return <OAuthCallback onSuccess={finishOAuth} />;
   if (path === "/auth/reset-password") return <ResetPasswordPage onSuccess={() => go("/dashboard")} />;
   if (path === "/auth" || path.startsWith("/auth/")) {
     return <AuthPage onBack={() => go("/")} />;

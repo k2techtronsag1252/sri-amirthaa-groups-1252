@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { supabase } from "./supabase.js";
 import { LayoutDashboard, Users, ShoppingBag, Package, Store, CreditCard, Wallet, TicketPercent, Sprout, CalendarCheck, UserCog, Headset, FileText, ChartNoAxesCombined, Settings, ShieldCheck, LogOut, Plus, Upload, ChevronRight, Crown, IndianRupee, PanelLeft, Pencil, Trash2, X } from "lucide-react";
 
 const MENU = [
@@ -25,7 +26,25 @@ const saveStore = (key, value) => localStorage.setItem("1252-admin-" + key, JSON
 
 export default function AdminDashboard({ onSignOut, adminEmail }) {
   const [active, setActive] = useState("Dashboard Overview");
-  const [records, setRecords] = useState(readStore("repayments"));
+  const [records, setRecords] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [customerLoading, setCustomerLoading] = useState(true);
+  const [customerQuery, setCustomerQuery] = useState("");
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [{ data: people, error: peopleError }, { data: payments, error: paymentsError }] = await Promise.all([
+        supabase.from("profiles").select("id,email,full_name,phone,avatar_url,created_at,last_sign_in_at").order("created_at", { ascending: false }),
+        supabase.from("admin_payment_records").select("id,customer_id,customer_email,amount,payment_date,payment_time,method,upi_id,bank_last4,created_at").order("created_at", { ascending: false })
+      ]);
+      if (!alive) return;
+      if (peopleError) setNotice("Customer records could not be loaded: " + peopleError.message); else setCustomers(people || []);
+      if (paymentsError) setNotice("Payment records could not be loaded: " + paymentsError.message);
+      else setRecords((payments || []).map(p => ({ id:p.id, customer:p.customer_email, amount:p.amount, date:p.payment_date, time:String(p.payment_time || "").slice(0,5), method:p.method, upiId:p.upi_id || "", bankLast4:p.bank_last4 || "" })));
+      setCustomerLoading(false);
+    })();
+    return () => { alive = false; };
+  }, []);
   const [plans, setPlans] = useState(readStore("plans"));
   const [assignments, setAssignments] = useState(readStore("subscriptions"));
   const [customer, setCustomer] = useState("");
@@ -50,18 +69,23 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const currentIcon = MENU.find(([name]) => name === active)?.[1] || LayoutDashboard;
   const Icon = currentIcon;
   const stats = useMemo(() => [
-    ["Total Customers", "—", Users], ["Total Orders", "—", ShoppingBag],
+    ["Total Customers", String(customers.length), Users], ["Total Orders", "—", ShoppingBag],
     ["Total Revenue", "—", IndianRupee], ["Pending Repayments", String(records.length), Wallet]
-  ], [records.length]);
+  ], [records.length, customers.length]);
 
-  const addRepayment = (e) => {
+  const addRepayment = async (e) => {
     e.preventDefault();
     if (!customer.trim() || !amount || Number(amount) <= 0) { setNotice("Customer and a valid amount are required."); return; }
+    const matchedCustomer = customers.find(p => p.id === customer.trim() || p.email?.toLowerCase() === customer.trim().toLowerCase());
+    if (!matchedCustomer) { setNotice("Customer not found. Enter an existing registered customer email or ID."); return; }
     if (method === "UPI" && !upiId.trim()) { setNotice("Enter the UPI ID for this UPI repayment."); return; }
     if (method === "Bank Transfer" && !/^\\d{4}$/.test(bankLast4)) { setNotice("Enter only the last 4 bank digits."); return; }
-    const next = [{ id: Date.now(), customer: customer.trim(), amount: Number(amount), date, time, method, upiId: method === "UPI" ? upiId.trim() : "", bankLast4: method === "Bank Transfer" ? bankLast4 : "" }, ...records];
-    setRecords(next); saveStore("repayments", next);
-    setCustomer(""); setAmount(""); setUpiId(""); setBankLast4(""); setNotice("Repayment record added to this Preview device. Customer sync needs the database connection.");
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) { setNotice("Admin session expired. Sign in again."); return; }
+    const { data: inserted, error } = await supabase.from("admin_payment_records").insert({ customer_id: matchedCustomer.id, customer_email: matchedCustomer.email || customer.trim(), amount: Number(amount), payment_date: date, payment_time: time, method, upi_id: method === "UPI" ? upiId.trim() : null, bank_last4: method === "Bank Transfer" ? bankLast4 : null, created_by: user.id }).select("id,customer_email,amount,payment_date,payment_time,method,upi_id,bank_last4").single();
+    if (error) { setNotice("Payment record was not saved: " + error.message); return; }
+    setRecords(current => [{ id:inserted.id, customer:inserted.customer_email, amount:inserted.amount, date:inserted.payment_date, time:String(inserted.payment_time).slice(0,5), method:inserted.method, upiId:inserted.upi_id || "", bankLast4:inserted.bank_last4 || "" }, ...current]);
+    setCustomer(""); setAmount(""); setUpiId(""); setBankLast4(""); setNotice("Payment record saved to Supabase and linked to the customer's account.");
   };
   const resetPlanForm = () => { setPlanName(""); setPlanPrice(""); setPlanDuration(""); setPlanCreditLimit(""); setPlanBenefits([""]); setPlanDescription(""); setEditingPlanId(null); };
   const addBenefit = () => setPlanBenefits(current => [...current, ""]);
@@ -111,6 +135,15 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
           <div className="admin-stats">{stats.map(([label,value,StatIcon])=><div className="admin-stat" key={label}><span><StatIcon size={18}/></span><b>{value}</b><small>{label}</small></div>)}</div>
           <section className="admin-panel"><h3>Management Menu</h3><div className="admin-shortcuts">{MENU.slice(1).map(([name,MenuIcon])=><button key={name} onClick={()=>setActive(name)}><MenuIcon size={18}/><span>{name}</span><ChevronRight size={15}/></button>)}</div></section>
         </>}
+        {active === "Customer Management" && <section className="admin-panel">
+          <div className="admin-panel-heading"><div><h3>Registered Customers</h3><p>Live customer accounts from Supabase Auth</p></div><span className="admin-count">{customers.length} customers</span></div>
+          <label className="admin-search-label">Search customers<input value={customerQuery} onChange={e=>setCustomerQuery(e.target.value)} placeholder="Search name, email or phone"/></label>
+          <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Registered</th><th>Last Login</th></tr></thead><tbody>
+            {customerLoading ? <tr><td colSpan="5" className="admin-empty">Loading customer accounts…</td></tr> : customers.filter(p => [p.full_name,p.email,p.phone].some(v => String(v||"").toLowerCase().includes(customerQuery.toLowerCase()))).map(p=><tr key={p.id}><td><b>{p.full_name || "—"}</b></td><td>{p.email || "—"}</td><td>{p.phone || "—"}</td><td>{p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "—"}</td><td>{p.last_sign_in_at ? new Date(p.last_sign_in_at).toLocaleString("en-IN") : "Never"}</td></tr>)}
+            {!customerLoading && customers.filter(p => [p.full_name,p.email,p.phone].some(v => String(v||"").toLowerCase().includes(customerQuery.toLowerCase()))).length===0 && <tr><td colSpan="5" className="admin-empty">No matching customer accounts.</td></tr>}
+          </tbody></table></div>
+          <p className="admin-footnote">Customer list is read directly from Supabase. Customer passwords and private authentication tokens are never displayed.</p>
+        </section>}
         {active === "Repayments Management" && <section className="admin-panel">
           <div className="admin-panel-heading"><div><h3>Repayment Records</h3><p>Admin upload · One-line record format</p></div><span className="admin-count">{records.length} records</span></div>
           <form className="admin-form" onSubmit={addRepayment}>
@@ -123,7 +156,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
             <button className="admin-primary"><Upload size={16}/> Add Repayment Record</button>
           </form>
           <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Amount Sent</th><th>Date</th><th>Time</th><th>Payment Method</th><th>UPI ID / Bank Last 4</th></tr></thead><tbody>{records.length?records.map(r=><tr key={r.id}><td>{r.customer}</td><td>₹{Number(r.amount).toLocaleString("en-IN",{minimumFractionDigits:2})}</td><td>{r.date}</td><td>{r.time}</td><td>{r.method}</td><td>{r.method==="UPI"?r.upiId:"•••• "+r.bankLast4}</td></tr>):<tr><td colSpan="6" className="admin-empty">No repayment records uploaded yet.</td></tr>}</tbody></table></div>
-          <p className="admin-footnote">UPI பதிவுக்கு UPI ID மட்டும்; Bank Transfer-க்கு கடைசி 4 இலக்கங்கள் மட்டும். இந்த Preview பதிவுகள் இந்த device-ல் மட்டுமே சேமிக்கப்படும்; customer account-க்கு பகிர Supabase database + access policies இணைக்கப்பட வேண்டும்.</p>
+          <p className="admin-footnote">UPI பதிவில் UPI ID மட்டும்; Bank Transfer-ல் கடைசி 4 இலக்கங்கள் மட்டும் சேமிக்கப்படும். பதிவுகள் Supabase-ல் சேமிக்கப்பட்டு சம்பந்தப்பட்ட customer account-க்கும் கிடைக்கும்.</p>
         </section>}
         {active === "Subscription Plan Management" && (
           <div className="admin-stack">

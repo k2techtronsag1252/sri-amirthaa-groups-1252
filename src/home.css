@@ -15,3 +15,7 @@
 .side-item:active{transform:scale(.96)}
 .side-last{margin-top:2px}
 @media(max-width:760px){.home-sidebar{left:7px;top:50%;width:48px;padding:8px 3px;border-radius:18px;gap:3px}.home-sidebar.expanded{width:174px}.side-logo,.side-avatar,.side-item{width:40px;height:38px;min-height:38px}}
+
+.side-logo-img{display:block;width:42px;height:38px;object-fit:contain;flex:0 0 auto}
+.expanded .side-logo-img{width:48px;height:38px}
+.home-sidebar{position:fixed;top:50%;transform:translateY(-50%);transition:width .18s ease;overflow:visible}

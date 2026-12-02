@@ -70,7 +70,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const Icon = currentIcon;
   const stats = useMemo(() => [
     ["Total Customers", String(customers.length), Users], ["Total Orders", "—", ShoppingBag],
-    ["Total Revenue", "—", IndianRupee], ["Pending Repayments", String(records.length), Wallet]
+    ["Total Revenue", "—", IndianRupee], ["Recorded Payments", String(records.length), Wallet]
   ], [records.length, customers.length]);
 
   const addRepayment = async (e) => {
@@ -144,8 +144,8 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
           </tbody></table></div>
           <p className="admin-footnote">Customer list is read directly from Supabase. Customer passwords and private authentication tokens are never displayed.</p>
         </section>}
-        {active === "Repayments Management" && <section className="admin-panel">
-          <div className="admin-panel-heading"><div><h3>Repayment Records</h3><p>Admin upload · One-line record format</p></div><span className="admin-count">{records.length} records</span></div>
+        {["Payments Management","Repayments Management"].includes(active) && <section className="admin-panel">
+          <div className="admin-panel-heading"><div><h3>{active === "Payments Management" ? "Payment Records" : "Repayment Records"}</h3><p>Admin upload · Customer-linked payment entry</p></div><span className="admin-count">{records.length} records</span></div>
           <form className="admin-form" onSubmit={addRepayment}>
             <label>Customer Email / ID<input value={customer} onChange={e=>setCustomer(e.target.value)} placeholder="Customer email or ID" required/></label>
             <label>Amount Sent (₹)<input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Amount" required/></label>
@@ -210,7 +210,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
             </section>
           </div>
         )}
-        {!["Dashboard Overview","Customer Management","Repayments Management","Subscription Plan Management"].includes(active) && <section className="admin-panel"><h3>{active}</h3><p className="admin-muted">இந்த management section-ன் செயல்பாடுகள் அடுத்த கட்டத்தில் அமைக்கப்படும். தற்போதைக்கு dashboard navigation மற்றும் layout தயாராக உள்ளது.</p></section>}
+        {!["Dashboard Overview","Customer Management","Payments Management","Repayments Management","Subscription Plan Management"].includes(active) && <section className="admin-panel"><h3>{active}</h3><p className="admin-muted">இந்த management section-ன் செயல்பாடுகள் அடுத்த கட்டத்தில் அமைக்கப்படும். தற்போதைக்கு dashboard navigation மற்றும் layout தயாராக உள்ளது.</p></section>}
       </div>
       <footer className="admin-footer">Sri Amirthaa Groups 1252 <span>Admin workspace · Preview</span></footer>
     </main>

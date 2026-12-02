@@ -54,14 +54,15 @@ function App() {
     return card(active,<p className="muted">This section is ready for its service integration.</p>);
   };
   return <div className="app-shell">
-    <aside className={"sidebar "+(mobileOpen?"mobile-open":"")}><div className="brand"><div className="brand-mark">1252</div><div><b>Sri Amirthaa</b><small>GROUPS 1252</small></div><button className="close-mobile" onClick={()=>setMobileOpen(false)}><X/></button></div>
-      <button className={"nav-link "+(active==="Overview"?"selected":"")} onClick={()=>open("Overview")}><LayoutDashboard size={18}/><span>Dashboard Overview</span></button>
-      <div className="nav-caption">YOUR ACCOUNT</div><div className="nav-list">{sections.map(([name,Icon])=><button key={name} className={"nav-link "+(active===name?"selected":"")} onClick={()=>name==="Logout"?setNotice("Sign out is available after authentication is connected."):open(name)}><Icon size={18}/><span>{name}</span>{active===name&&<i/>}</button>)}</div>
-      <div className="sidebar-foot"><ShieldCheck size={15}/> Secure customer area</div>
+    <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")}>
+      <button className="dash-toggle" title="Expand sidebar" onClick={()=>setExpanded(v=>!v)}><PanelLeft size={20}/></button>
+      <button className={"dash-nav "+(active==="Overview"?"selected":"")} onClick={()=>open("Overview")}><LayoutDashboard size={19}/><span>Dashboard Overview</span></button>
+      <div className="dash-caption">YOUR ACCOUNT</div>
+      <div className="dash-nav-list">{sections.map(([name,Icon])=><button key={name} className={"dash-nav "+(active===name?"selected":"")} onClick={()=>open(name)}><Icon size={19}/><span>{name}</span>{active===name&&<i/>}</button>)}</div>
+      <div className="dash-auth-actions"><button onClick={()=>window.location.assign("/")}><LogIn size={18}/><span>Login / Sign in</span></button><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
     </aside>
-    {mobileOpen&&<button className="scrim" aria-label="Close menu" onClick={()=>setMobileOpen(false)}/>}
-    <main className="main-area"><header className="topbar"><button className="menu-btn" onClick={()=>setMobileOpen(true)}><Menu/></button><div><span className="eyebrow">SRI AMIRTHAA GROUPS 1252</span><h1>{active==="Overview"?"My User Dashboard":active}</h1></div><div className="top-actions"><span className="online-dot"/>Preview workspace</div></header>
-      <div className="page-content"><div className="welcome-strip"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h2>{active==="Overview"?"Everything in one place.":active}</h2><p>Access and manage your Sri Amirthaa account.</p></div><div className="welcome-mark">1252</div></div>
+    <main className="main-area"><header className="topbar"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h1>{active==="Overview"?"My User Dashboard":active}</h1></div><div className="top-actions"><span className="online-dot"/>Account workspace</div></header>
+      <div className="page-content"><div className="welcome-strip"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h2>{active==="Overview"?"Everything in one place.":active}</h2><p>Access and manage your Sri Amirthaa account.</p></div></div>
         <div className="content-head"><div><span className="eyebrow">ACCOUNT CENTRE</span><h2>{active==="Overview"?"Your dashboard":active}</h2></div><label className="search-box"><Search size={16}/><input placeholder="Search sections" value={query} onChange={e=>setQuery(e.target.value)}/></label></div>
         {notice&&<div className="notice" role="status">{notice}</div>}{content()}
         {active==="Overview"&&query&&<div className="search-results">{visible.map(([n,Icon])=><button key={n} onClick={()=>open(n)}><Icon size={17}/>{n}<ChevronRight size={16}/></button>)}</div>}

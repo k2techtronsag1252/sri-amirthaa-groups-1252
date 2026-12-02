@@ -69,7 +69,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const savePlan = (e) => {
     e.preventDefault();
     if (!planName.trim() || planPrice === "" || Number(planPrice) < 0 || !planDuration || Number(planDuration) <= 0) { setNotice("Enter plan name, valid price and validity."); return; }
-    const planData = { name: planName.trim(), price: Number(planPrice), duration: Number(planDuration), description: planDescription.trim(), benefits: planBenefits.split("\\n").map(x => x.trim()).filter(Boolean) };
+    const planData = { name: planName.trim(), price: Number(planPrice), duration: Number(planDuration), description: planDescription.trim(), benefits: planBenefits.map(x => x.trim()).filter(Boolean) };
     const next = editingPlanId === null ? [...plans, { id: Date.now(), ...planData }] : plans.map(p => p.id === editingPlanId ? { ...p, ...planData } : p);
     setPlans(next); saveStore("plans", next); const wasEditing = editingPlanId !== null; resetPlanForm();
     setNotice(wasEditing ? "Plan updated in Preview on this device." : "Plan added to Preview on this device.");
@@ -77,7 +77,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const editPlan = (plan) => {
     setEditingPlanId(plan.id); setPlanName(plan.name || ""); setPlanPrice(String(plan.price ?? ""));
     setPlanDuration(String(plan.duration ?? "")); setPlanDescription(plan.description || "");
-    setPlanBenefits((plan.benefits || []).join("\\n")); setNotice("");
+    setPlanBenefits((plan.benefits || []).length ? [...plan.benefits] : [""]); setNotice("");
   };
   const removePlan = (id) => {
     if (!window.confirm("Remove this subscription plan?")) return;

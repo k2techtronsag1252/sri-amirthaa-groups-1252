@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { LayoutDashboard, Users, ShoppingBag, Package, Store, CreditCard, Wallet, TicketPercent, Sprout, CalendarCheck, UserCog, Headset, FileText, ChartNoAxesCombined, Settings, ShieldCheck, LogOut, Plus, Upload, Search, ChevronRight, X, Crown, IndianRupee } from "lucide-react";
+import { LayoutDashboard, Users, ShoppingBag, Package, Store, CreditCard, Wallet, TicketPercent, Sprout, CalendarCheck, UserCog, Headset, FileText, ChartNoAxesCombined, Settings, ShieldCheck, LogOut, Plus, Upload, ChevronRight, Crown, IndianRupee, PanelLeft, Pencil, Trash2, X } from "lucide-react";
 
 const MENU = [
   ["Dashboard Overview", LayoutDashboard],
@@ -38,6 +38,10 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const [planName, setPlanName] = useState("");
   const [planPrice, setPlanPrice] = useState("");
   const [planDuration, setPlanDuration] = useState("");
+  const [planBenefits, setPlanBenefits] = useState("");
+  const [planDescription, setPlanDescription] = useState("");
+  const [editingPlanId, setEditingPlanId] = useState(null);
+  const [navOpen, setNavOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState("");
   const [assignEmail, setAssignEmail] = useState("");
   const [notice, setNotice] = useState("");
@@ -58,11 +62,25 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
     setRecords(next); saveStore("repayments", next);
     setCustomer(""); setAmount(""); setUpiId(""); setBankLast4(""); setNotice("Repayment record added to this Preview device. Customer sync needs the database connection.");
   };
-  const addPlan = (e) => {
+  const resetPlanForm = () => { setPlanName(""); setPlanPrice(""); setPlanDuration(""); setPlanBenefits(""); setPlanDescription(""); setEditingPlanId(null); };
+  const savePlan = (e) => {
     e.preventDefault();
-    if (!planName.trim() || !planPrice || Number(planPrice) < 0 || !planDuration || Number(planDuration) <= 0) { setNotice("Enter plan name, valid price and duration."); return; }
-    const next = [...plans, { id: Date.now(), name: planName.trim(), price: Number(planPrice), duration: Number(planDuration) }];
-    setPlans(next); saveStore("plans", next); setPlanName(""); setPlanPrice(""); setPlanDuration(""); setNotice("Plan saved in Preview on this device only.");
+    if (!planName.trim() || planPrice === "" || Number(planPrice) < 0 || !planDuration || Number(planDuration) <= 0) { setNotice("Enter plan name, valid price and validity."); return; }
+    const planData = { name: planName.trim(), price: Number(planPrice), duration: Number(planDuration), description: planDescription.trim(), benefits: planBenefits.split("\\n").map(x => x.trim()).filter(Boolean) };
+    const next = editingPlanId === null ? [...plans, { id: Date.now(), ...planData }] : plans.map(p => p.id === editingPlanId ? { ...p, ...planData } : p);
+    setPlans(next); saveStore("plans", next); const wasEditing = editingPlanId !== null; resetPlanForm();
+    setNotice(wasEditing ? "Plan updated in Preview on this device." : "Plan added to Preview on this device.");
+  };
+  const editPlan = (plan) => {
+    setEditingPlanId(plan.id); setPlanName(plan.name || ""); setPlanPrice(String(plan.price ?? ""));
+    setPlanDuration(String(plan.duration ?? "")); setPlanDescription(plan.description || "");
+    setPlanBenefits((plan.benefits || []).join("\\n")); setNotice("");
+  };
+  const removePlan = (id) => {
+    if (!window.confirm("Remove this subscription plan?")) return;
+    const next = plans.filter(p => p.id !== id); setPlans(next); saveStore("plans", next);
+    if (editingPlanId === id) resetPlanForm();
+    setNotice("Plan removed from this Preview device.");
   };
   const activatePlan = (e) => {
     e.preventDefault();
@@ -77,15 +95,15 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
     <aside className="admin-sidebar">
       <div className="admin-brand"><span className="admin-brand-icon"><ShieldCheck size={22}/></span><div><b>SRI AMIRTHAA</b><small>GROUPS 1252 · ADMIN</small></div></div>
       <div className="admin-nav-label">ADMINISTRATION</div>
-      <nav className="admin-nav">{MENU.map(([name, MenuIcon]) => <button key={name} className={active===name?"active":""} onClick={()=>{setActive(name);setNotice("");}}><MenuIcon size={17}/><span>{name}</span>{active===name&&<ChevronRight size={15}/>}</button>)}</nav>
-      <button className="admin-logout" onClick={onSignOut}><LogOut size={17}/> Logout</button>
+      <nav className="admin-nav">{MENU.map(([name, MenuIcon]) => <button key={name} className={active===name?"active":""} onClick={()=>{setActive(name);setNotice("");setNavOpen(false);}}><MenuIcon size={17}/><span>{name}</span>{active===name&&<ChevronRight size={15}/>}</button>)}</nav>
+
     </aside>
     <main className="admin-main">
-      <header className="admin-topbar"><div><span className="admin-kicker">SUPER ADMIN WORKSPACE</span><h1>{active}</h1></div><div className="admin-user"><span className="admin-online"/>Super Admin <small>{adminEmail || ""}</small></div></header>
+      <header className="admin-topbar"><button className="admin-mobile-menu" aria-label="Open administration menu" onClick={()=>setNavOpen(true)}><PanelLeft size={19}/></button><div><span className="admin-kicker">SUPER ADMIN WORKSPACE</span><h1>{active}</h1></div></header>
       <div className="admin-content">
         {notice && <div className="admin-notice">{notice}</div>}
         {active === "Dashboard Overview" && <>
-          <div className="admin-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome, Super Admin</h2><p>Manage Sri Amirthaa Groups 1252 from one place.</p></div><ShieldCheck size={42}/></div>
+          <div className="admin-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome, Super Admin</h2><p>Manage Sri Amirthaa Groups 1252 from one place.</p><small className="admin-welcome-email">{adminEmail || ""}</small></div><div className="admin-welcome-actions"><button className="admin-icon-logout" onClick={onSignOut} aria-label="Logout" title="Logout"><LogOut size={17}/></button><ShieldCheck size={42}/></div></div>
           <div className="admin-stats">{stats.map(([label,value,StatIcon])=><div className="admin-stat" key={label}><span><StatIcon size={18}/></span><b>{value}</b><small>{label}</small></div>)}</div>
           <section className="admin-panel"><h3>Management Menu</h3><div className="admin-shortcuts">{MENU.slice(1).map(([name,MenuIcon])=><button key={name} onClick={()=>setActive(name)}><MenuIcon size={18}/><span>{name}</span><ChevronRight size={15}/></button>)}</div></section>
         </>}
@@ -104,9 +122,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
           <p className="admin-footnote">UPI பதிவுக்கு UPI ID மட்டும்; Bank Transfer-க்கு கடைசி 4 இலக்கங்கள் மட்டும். இந்த Preview பதிவுகள் இந்த device-ல் மட்டுமே சேமிக்கப்படும்; customer account-க்கு பகிர Supabase database + access policies இணைக்கப்பட வேண்டும்.</p>
         </section>}
         {active === "Subscription Plan Management" && <div className="admin-stack">
-          <section className="admin-panel"><h3>Create Subscription Plan</h3><form className="admin-form" onSubmit={addPlan}><label>Plan Name<input value={planName} onChange={e=>setPlanName(e.target.value)} placeholder="Enter plan name" required/></label><label>Plan Price (₹)<input type="number" min="0" step="0.01" value={planPrice} onChange={e=>setPlanPrice(e.target.value)} placeholder="Price" required/></label><label>Duration (Days)<input type="number" min="1" step="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} placeholder="Number of days" required/></label><button className="admin-primary"><Plus size={16}/> Save Plan</button></form>
-            <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Plan Name</th><th>Price</th><th>Duration</th></tr></thead><tbody>{plans.length?plans.map(p=><tr key={p.id}><td>{p.name}</td><td>₹{Number(p.price).toLocaleString("en-IN")}</td><td>{p.duration} days</td></tr>):<tr><td colSpan="3" className="admin-empty">No subscription plans created yet.</td></tr>}</tbody></table></div>
-          </section>
+          <section className="admin-panel"><div className="admin-panel-heading"><div><h3>{editingPlanId === null ? "Add Subscription Plan" : "Edit Subscription Plan"}</h3><p>Admin controls plan pricing, validity and customer benefits</p></div>{editingPlanId !== null && <button className="admin-cancel-edit" type="button" onClick={resetPlanForm}><X size={14}/> Cancel edit</button>}</div><form className="admin-form admin-plan-form" onSubmit={savePlan}><label>Plan Name<input value={planName} onChange={e=>setPlanName(e.target.value)} placeholder="e.g. 1252 Premium" required/></label><label>Plan Price (₹)<input type="number" min="0" step="0.01" value={planPrice} onChange={e=>setPlanPrice(e.target.value)} placeholder="Price" required/></label><label>Validity (Days)<input type="number" min="1" step="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} placeholder="e.g. 30 / 90 / 365" required/></label><label>Short Description<input value={planDescription} onChange={e=>setPlanDescription(e.target.value)} placeholder="What this plan is for"/></label><label className="admin-benefits-field">Plan Benefits (one benefit per line)<textarea value={planBenefits} onChange={e=>setPlanBenefits(e.target.value)} rows={5} placeholder={"Priority customer support\\nExclusive offers\\nFree delivery benefits"} /></label><div className="admin-plan-actions"><button className="admin-primary"><Plus size={16}/>{editingPlanId === null ? "Add Plan" : "Update Plan"}</button></div></form><div className="admin-table-scroll"><table className="admin-table admin-plan-table"><thead><tr><th>Plan Details</th><th>Price</th><th>Validity</th><th>Benefits</th><th>Actions</th></tr></thead><tbody>{plans.length?plans.map(p=><tr key={p.id}><td><b>{p.name}</b>{p.description && <small className="admin-plan-description">{p.description}</small>}</td><td>₹{Number(p.price).toLocaleString("en-IN")}</td><td>{p.duration} days</td><td><div className="admin-benefit-list">{(p.benefits || []).length ? p.benefits.map((b,i)=><span key={i}>• {b}</span>) : <span className="admin-no-benefits">Benefits not added</span>}</div></td><td><div className="admin-row-actions"><button type="button" onClick={()=>editPlan(p)} aria-label="Edit plan" title="Edit plan"><Pencil size={15}/></button><button type="button" onClick={()=>removePlan(p.id)} aria-label="Remove plan" title="Remove plan"><Trash2 size={15}/></button></div></td></tr>):<tr><td colSpan="5" className="admin-empty">No subscription plans created yet.</td></tr>}</tbody></table></div>
           <section className="admin-panel"><h3>Activate Plan for Customer</h3><form className="admin-form" onSubmit={activatePlan}><label>Customer Email<input type="email" value={assignEmail} onChange={e=>setAssignEmail(e.target.value)} placeholder="customer@example.com" required/></label><label>Select Subscription Plan<select value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)} required><option value="">Choose a plan</option>{plans.map(p=><option key={p.id} value={p.id}>{p.name} · ₹{p.price} · {p.duration} days</option>)}</select></label><button className="admin-primary" disabled={!plans.length}><Crown size={16}/> Assign / Activate Plan</button></form>
             <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer Email</th><th>Plan</th><th>Status</th></tr></thead><tbody>{assignments.length?assignments.map(a=><tr key={a.id}><td>{a.email}</td><td>{a.plan}</td><td><span className="admin-preview-status">{a.status}</span></td></tr>):<tr><td colSpan="3" className="admin-empty">No customer plans assigned yet.</td></tr>}</tbody></table></div>
             <p className="admin-footnote">இது Preview assignment மட்டுமே. Customer account-ல் உண்மையாக activate செய்ய Auth-linked customer records, subscription database, expiry handling மற்றும் RLS இணைப்பு அடுத்த backend கட்டத்தில் செய்யப்படும்.</p>

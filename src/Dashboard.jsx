@@ -14,7 +14,8 @@ const write = (key, value) => localStorage.setItem(storageKey + key, JSON.string
 function App() {
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);\n  const [expanded, setExpanded] = useState(true);\n  const signOut = () => { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); window.location.assign("/"); };
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [expanded, setExpanded] = useState(true);\n  const signOut = () => { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"" }));
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
 import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LogIn } from "lucide-react";
 
@@ -16,7 +16,10 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const sidebarTouchStart = useRef(null);
+  const handleSidebarTouchStart = e => { sidebarTouchStart.current = e.touches[0].clientX; };
+  const handleSidebarTouchEnd = e => { if (sidebarTouchStart.current === null) return; const delta = e.changedTouches[0].clientX - sidebarTouchStart.current; if (delta > 35) setExpanded(true); else if (delta < -35) setExpanded(false); sidebarTouchStart.current = null; };
   const signOut = async () => { await supabase.auth.signOut(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"", avatar:"", emailVerified:false }));
   useEffect(() => {
@@ -74,7 +77,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
     return card(active,<p className="muted">This section is ready for its service integration.</p>);
   };
   return <div className="app-shell">
-    <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")}>
+    <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")} onTouchStart={handleSidebarTouchStart} onTouchEnd={handleSidebarTouchEnd}>
       <button className="dash-toggle" title="Expand sidebar" onClick={()=>setExpanded(v=>!v)}><PanelLeft size={20}/></button>
       <button className={"dash-nav "+(active==="Overview"?"selected":"")} onClick={()=>open("Overview")}><LayoutDashboard size={19}/><span>Dashboard Overview</span></button>
       <div className="dash-caption">YOUR ACCOUNT</div>

@@ -38,7 +38,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const [planName, setPlanName] = useState("");
   const [planPrice, setPlanPrice] = useState("");
   const [planDuration, setPlanDuration] = useState("");
-  const [planBenefits, setPlanBenefits] = useState("");
+  const [planBenefits, setPlanBenefits] = useState([""]);
   const [planDescription, setPlanDescription] = useState("");
   const [editingPlanId, setEditingPlanId] = useState(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -62,7 +62,10 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
     setRecords(next); saveStore("repayments", next);
     setCustomer(""); setAmount(""); setUpiId(""); setBankLast4(""); setNotice("Repayment record added to this Preview device. Customer sync needs the database connection.");
   };
-  const resetPlanForm = () => { setPlanName(""); setPlanPrice(""); setPlanDuration(""); setPlanBenefits(""); setPlanDescription(""); setEditingPlanId(null); };
+  const resetPlanForm = () => { setPlanName(""); setPlanPrice(""); setPlanDuration(""); setPlanBenefits([""]); setPlanDescription(""); setEditingPlanId(null); };
+  const addBenefit = () => setPlanBenefits(current => [...current, ""]);
+  const updateBenefit = (index, value) => setPlanBenefits(current => current.map((benefit, i) => i === index ? value : benefit));
+  const removeBenefit = (index) => setPlanBenefits(current => current.filter((_, i) => i !== index));
   const savePlan = (e) => {
     e.preventDefault();
     if (!planName.trim() || planPrice === "" || Number(planPrice) < 0 || !planDuration || Number(planDuration) <= 0) { setNotice("Enter plan name, valid price and validity."); return; }
@@ -136,7 +139,7 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
                 <label>Plan Price (₹)<input type="number" min="0" step="0.01" value={planPrice} onChange={e=>setPlanPrice(e.target.value)} placeholder="Price" required/></label>
                 <label>Validity (Days)<input type="number" min="1" step="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} placeholder="e.g. 30 / 90 / 365" required/></label>
                 <label>Short Description<input value={planDescription} onChange={e=>setPlanDescription(e.target.value)} placeholder="What this plan is for"/></label>
-                <label className="admin-benefits-field">Plan Benefits (one benefit per line)<textarea value={planBenefits} onChange={e=>setPlanBenefits(e.target.value)} rows={5} placeholder={"Priority customer support\nExclusive offers\nFree delivery benefits"}/></label>
+                <div className="admin-benefits-field"><div className="admin-benefits-heading"><span>Plan Benefits</span><small>Add each benefit separately. You can add as many as needed.</small></div><div className="admin-benefit-inputs">{planBenefits.map((benefit,index)=><div className="admin-benefit-input-row" key={index}><label><span>Benefit {index+1}</span><input value={benefit} onChange={e=>updateBenefit(index,e.target.value)} placeholder={`Enter benefit ${index+1}`}/></label><button type="button" className="admin-benefit-remove" onClick={()=>removeBenefit(index)} disabled={planBenefits.length===1} aria-label={`Remove benefit ${index+1}`} title="Remove benefit"><Trash2 size={15}/></button></div>)}</div><button type="button" className="admin-add-benefit" onClick={addBenefit}><Plus size={15}/> Add Benefit</button></div>
                 <div className="admin-plan-actions"><button className="admin-primary"><Plus size={16}/>{editingPlanId === null ? "Add Plan" : "Update Plan"}</button></div>
               </form>
               <div className="admin-table-scroll">

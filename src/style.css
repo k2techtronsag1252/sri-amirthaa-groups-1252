@@ -133,3 +133,15 @@
   .admin-plan-actions{align-items:stretch}
   .admin-plan-actions .admin-primary{width:100%}
 }
+
+/* Individually managed subscription plan benefits */
+.admin-benefits-heading{display:grid;gap:4px;margin-bottom:10px;color:#71887b;font-size:10px;font-weight:700}
+.admin-benefits-heading small{color:#91a398;font-size:9px;font-weight:400}
+.admin-benefit-inputs{display:grid;gap:9px}
+.admin-benefit-input-row{display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:end;gap:8px}
+.admin-benefit-input-row label{display:grid;gap:6px;color:#71887b;font-size:10px;font-weight:600}
+.admin-benefit-input-row input{width:100%;height:39px;min-width:0;border:1px solid #dfeae3;border-radius:9px;padding:0 10px;background:#fff;color:#365d49;font:11px 'DM Sans',sans-serif;outline:none}
+.admin-benefit-input-row input:focus{border-color:#86c5a0;box-shadow:0 0 0 3px #e3f4e9}
+.admin-benefit-remove{width:34px;height:39px;display:grid;place-items:center;border:1px solid #e7e9e7;border-radius:9px;background:#fff;color:#a46a61}
+.admin-benefit-remove:disabled{opacity:.35;cursor:not-allowed}
+.admin-add-benefit{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:10px;min-height:35px;padding:0 12px;border:1px solid #cfe5d6;border-radius:9px;background:#f3faf5;color:#347b58;font-size:10px;font-weight:700}

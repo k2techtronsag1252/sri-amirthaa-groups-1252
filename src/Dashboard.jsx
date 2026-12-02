@@ -16,7 +16,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const signOut = () => { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); window.location.assign("/"); };
+  const signOut = async () => { const { supabase } = await import("./supabase.js"); await supabase.auth.signOut(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"" }));
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");
@@ -61,7 +61,7 @@ function App() {
       <button className={"dash-nav "+(active==="Overview"?"selected":"")} onClick={()=>open("Overview")}><LayoutDashboard size={19}/><span>Dashboard Overview</span></button>
       <div className="dash-caption">YOUR ACCOUNT</div>
       <div className="dash-nav-list">{sections.map(([name,Icon])=><button key={name} className={"dash-nav "+(active===name?"selected":"")} onClick={()=>open(name)}><Icon size={19}/><span>{name}</span>{active===name&&<i/>}</button>)}</div>
-      <div className="dash-auth-actions"><button onClick={()=>window.location.assign("/")}><LogIn size={18}/><span>Login / Sign in</span></button><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
+      <div className="dash-auth-actions"><button onClick={onSignIn}><LogIn size={18}/><span>Login / Sign in</span></button><button onClick={signOut}><LogOut size={18}/><span>Logout</span></button></div>
     </aside>
     <main className="main-area"><header className="topbar"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h1>{active==="Overview"?"My User Dashboard":active}</h1></div><div className="top-actions"><span className="online-dot"/>Account workspace</div></header>
       <div className="page-content"><div className="welcome-strip"><div><span className="eyebrow">CUSTOMER ACCOUNT</span><h2>{active==="Overview"?"Everything in one place.":active}</h2><p>Access and manage your Sri Amirthaa account.</p></div></div>

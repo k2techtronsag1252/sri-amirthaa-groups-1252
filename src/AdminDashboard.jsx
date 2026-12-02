@@ -30,11 +30,27 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const [customers, setCustomers] = useState([]);
   const [customerLoading, setCustomerLoading] = useState(true);
   const [customerQuery, setCustomerQuery] = useState("");
+  const [verificationBusy, setVerificationBusy] = useState("");
+  const updatePhoneVerification = async (profile, status) => {
+    const labels = { manual_verified: "Manually Verified", rejected: "Rejected", pending: "Pending" };
+    const note = status === "manual_verified" ? (window.prompt("Verification note (optional):", "Phone number checked by admin/staff") || "") : status === "rejected" ? (window.prompt("Reason for rejection (optional):", "") || "") : "";
+    if (status !== "pending" && note === null) return;
+    setVerificationBusy(profile.id);
+    const { data, error } = await supabase.rpc("admin_set_phone_verification", {
+      p_customer_id: profile.id, p_status: status, p_note: note
+    });
+    if (error) setNotice("Phone verification update failed: " + error.message);
+    else {
+      setCustomers(current => current.map(p => p.id === profile.id ? { ...p, phone_verification_status: data.phone_verification_status, phone_verified_at: data.phone_verified_at, phone_verified_by: data.phone_verified_by, phone_verification_note: data.phone_verification_note } : p));
+      setNotice("Customer phone status updated: " + labels[status] + ".");
+    }
+    setVerificationBusy("");
+  };
   useEffect(() => {
     let alive = true;
     (async () => {
       const [{ data: people, error: peopleError }, { data: payments, error: paymentsError }] = await Promise.all([
-        supabase.from("profiles").select("id,email,full_name,phone,avatar_url,created_at,last_sign_in_at,account_role").eq("account_role","customer").order("created_at", { ascending: false }),
+        supabase.from("profiles").select("id,email,full_name,phone,avatar_url,created_at,last_sign_in_at,account_role,phone_verification_status,phone_verified_at,phone_verified_by,phone_verification_note").eq("account_role","customer").order("created_at", { ascending: false }),
         supabase.from("admin_payment_records").select("id,customer_id,customer_email,amount,payment_date,payment_time,method,upi_id,bank_last4,created_at").order("created_at", { ascending: false })
       ]);
       if (!alive) return;
@@ -138,11 +154,11 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
         {active === "Customer Management" && <section className="admin-panel">
           <div className="admin-panel-heading"><div><h3>Registered Customers</h3><p>Live customer accounts from Supabase Auth</p></div><span className="admin-count">{customers.length} customers</span></div>
           <label className="admin-search-label">Search customers<input value={customerQuery} onChange={e=>setCustomerQuery(e.target.value)} placeholder="Search name, email or phone"/></label>
-          <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Registered</th><th>Last Login</th></tr></thead><tbody>
-            {customerLoading ? <tr><td colSpan="5" className="admin-empty">Loading customer accounts…</td></tr> : customers.filter(p => [p.full_name,p.email,p.phone].some(v => String(v||"").toLowerCase().includes(customerQuery.toLowerCase()))).map(p=><tr key={p.id}><td><b>{p.full_name || "—"}</b></td><td>{p.email || "—"}</td><td>{p.phone || "—"}</td><td>{p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "—"}</td><td>{p.last_sign_in_at ? new Date(p.last_sign_in_at).toLocaleString("en-IN") : "Never"}</td></tr>)}
+          <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Phone Verification</th><th>Registered</th><th>Last Login</th><th>Actions</th></tr></thead><tbody>
+            {customerLoading ? <tr><td colSpan="7" className="admin-empty">Loading customer accounts…</td></tr> : customers.filter(p => [p.full_name,p.email,p.phone].some(v => String(v||"").toLowerCase().includes(customerQuery.toLowerCase()))).map(p=><tr key={p.id}><td><b>{p.full_name || "—"}</b></td><td>{p.email || "—"}</td><td>{p.phone || "—"}</td><td><span className={"admin-phone-status "+(p.phone_verification_status||"pending")}>{({pending:"Pending",manual_verified:"Manually Verified",otp_verified:"OTP Verified",rejected:"Rejected"})[p.phone_verification_status||"pending"]}</span>{p.phone_verified_at&&<small className="admin-plan-description">{new Date(p.phone_verified_at).toLocaleString("en-IN")}</small>}</td><td>{p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "—"}</td><td>{p.last_sign_in_at ? new Date(p.last_sign_in_at).toLocaleString("en-IN") : "Never"}</td><td><div className="admin-row-actions"><button type="button" disabled={verificationBusy===p.id || !p.phone} onClick={()=>updatePhoneVerification(p,"manual_verified")} title="Mark manually verified">Verify</button><button type="button" disabled={verificationBusy===p.id} onClick={()=>updatePhoneVerification(p,"rejected")} title="Reject phone number">Reject</button><button type="button" disabled={verificationBusy===p.id || (p.phone_verification_status||"pending")==="pending"} onClick={()=>updatePhoneVerification(p,"pending")} title="Reset to pending">Reset</button></div></td></tr>)}
             {!customerLoading && customers.filter(p => [p.full_name,p.email,p.phone].some(v => String(v||"").toLowerCase().includes(customerQuery.toLowerCase()))).length===0 && <tr><td colSpan="5" className="admin-empty">No matching customer accounts.</td></tr>}
           </tbody></table></div>
-          <p className="admin-footnote">Customer list is read directly from Supabase. Customer passwords and private authentication tokens are never displayed.</p>
+          <p className="admin-footnote">Customer list is read directly from Supabase. Admin/authorized staff can manually verify or reject a phone number. Every change is recorded in the verification audit log. OTP verification remains a separate status.</p>
         </section>}
         {["Payments Management","Repayments Management"].includes(active) && <section className="admin-panel">
           <div className="admin-panel-heading"><div><h3>{active === "Payments Management" ? "Payment Records" : "Repayment Records"}</h3><p>Admin upload · Customer-linked payment entry</p></div><span className="admin-count">{records.length} records</span></div>

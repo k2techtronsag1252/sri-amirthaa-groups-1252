@@ -1,69 +1,63 @@
 import React from "react";
 import Dashboard from "./Dashboard.jsx";
 import HomePage from "./HomePage.jsx";
+import AuthPage from "./AuthPage.jsx";
+import { supabase } from "./supabase.js";
 import "./home.css";
-
-function hasActiveSupabaseSession() {
-  try {
-    const stores = [window.localStorage, window.sessionStorage];
-    for (const store of stores) {
-      for (let i = 0; i < store.length; i++) {
-        const key = store.key(i);
-        if (!key || !/^sb-.+-auth-token$/.test(key)) continue;
-        const raw = store.getItem(key);
-        if (!raw) continue;
-        const session = JSON.parse(raw);
-        const accessToken = session?.access_token || session?.currentSession?.access_token;
-        const expiresAt = session?.expires_at || session?.currentSession?.expires_at;
-        if (accessToken && (!expiresAt || Number(expiresAt) * 1000 > Date.now())) return true;
-      }
-    }
-  } catch (error) {
-    console.warn("Unable to verify customer session", error);
-  }
-  return false;
-}
 
 export default function App() {
   const [path, setPath] = React.useState(window.location.pathname);
-  const [authenticated, setAuthenticated] = React.useState(hasActiveSupabaseSession);
+  const [authenticated, setAuthenticated] = React.useState(false);
+  const [authReady, setAuthReady] = React.useState(false);
 
   React.useEffect(() => {
-    const sync = () => {
-      const signedIn = hasActiveSupabaseSession();
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!alive) return;
+      const signedIn = Boolean(data.session);
       setAuthenticated(signedIn);
-      const currentPath = window.location.pathname;
-      if ((currentPath === "/dashboard" || currentPath.startsWith("/dashboard/")) && !signedIn) {
-        window.history.replaceState({}, "", "/");
-        setPath("/");
-      } else {
-        setPath(currentPath);
+      setAuthReady(true);
+      const current = window.location.pathname;
+      if ((current === "/dashboard" || current.startsWith("/dashboard/")) && !signedIn) {
+        window.history.replaceState({}, "", "/auth");
+        setPath("/auth");
       }
-    };
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!alive) return;
+      const signedIn = Boolean(session);
+      setAuthenticated(signedIn);
+      if (signedIn && window.location.pathname.startsWith("/auth")) {
+        window.history.replaceState({}, "", "/dashboard");
+        setPath("/dashboard");
+      }
+      if (!signedIn && window.location.pathname.startsWith("/dashboard")) {
+        window.history.replaceState({}, "", "/auth");
+        setPath("/auth");
+      }
+    });
+    const sync = () => setPath(window.location.pathname);
     window.addEventListener("popstate", sync);
-    window.addEventListener("storage", sync);
-    window.addEventListener("focus", sync);
-    sync();
     return () => {
+      alive = false;
+      listener.subscription.unsubscribe();
       window.removeEventListener("popstate", sync);
-      window.removeEventListener("storage", sync);
-      window.removeEventListener("focus", sync);
     };
   }, []);
 
   const go = (next) => {
-    if (next === "/dashboard" && !hasActiveSupabaseSession()) {
-      window.history.replaceState({}, "", "/");
-      setPath("/");
-      return;
-    }
-    window.history.pushState({}, "", next);
-    setPath(next);
+    const destination = next === "/dashboard" && !authenticated ? "/auth" : next;
+    window.history.pushState({}, "", destination);
+    setPath(destination);
     window.scrollTo(0, 0);
   };
 
-  const dashboardRoute = path === "/dashboard" || path.startsWith("/dashboard/");
-  return dashboardRoute && authenticated
-    ? <Dashboard />
-    : <HomePage onDashboard={() => go("/dashboard")} />;
+  if (!authReady) return <div className="auth-loading">Sri Amirthaa Groups 1252</div>;
+  if (path === "/auth" || path.startsWith("/auth/")) {
+    return <AuthPage onBack={() => go("/")} />;
+  }
+  if (path === "/dashboard" || path.startsWith("/dashboard/")) {
+    return authenticated ? <Dashboard onSignIn={() => go("/auth")} /> : <AuthPage onBack={() => go("/")} />;
+  }
+  return <HomePage onDashboard={() => go("/dashboard")} />;
 }

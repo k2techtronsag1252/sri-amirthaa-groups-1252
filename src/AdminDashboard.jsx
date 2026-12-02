@@ -1,0 +1,120 @@
+import React, { useMemo, useState } from "react";
+import { LayoutDashboard, Users, ShoppingBag, Package, Store, CreditCard, Wallet, TicketPercent, Sprout, CalendarCheck, UserCog, Headset, FileText, ChartNoAxesCombined, Settings, ShieldCheck, LogOut, Plus, Upload, Search, ChevronRight, X, Crown, IndianRupee } from "lucide-react";
+
+const MENU = [
+  ["Dashboard Overview", LayoutDashboard],
+  ["Customer Management", Users],
+  ["Orders Management", ShoppingBag],
+  ["Products & Categories", Package],
+  ["E-commerce Shop Management", Store],
+  ["Payments Management", CreditCard],
+  ["Repayments Management", Wallet],
+  ["1252 Wallet Management", Wallet],
+  ["Offers & Coupon Management", TicketPercent],
+  ["Affiliate & Grow with Us", Sprout],
+  ["Service Bookings Management", CalendarCheck],
+  ["Staff / Worker Management", UserCog],
+  ["Customer Support & Complaints", Headset],
+  ["Website Content Management", FileText],
+  ["Reports & Analytics", ChartNoAxesCombined],
+  ["Subscription Plan Management", Crown],
+  ["Admin Settings & Security", ShieldCheck]
+];
+const readStore = (key) => { try { return JSON.parse(localStorage.getItem("1252-admin-" + key) || "[]"); } catch { return []; } };
+const saveStore = (key, value) => localStorage.setItem("1252-admin-" + key, JSON.stringify(value));
+
+export default function AdminDashboard({ onSignOut, adminEmail }) {
+  const [active, setActive] = useState("Dashboard Overview");
+  const [records, setRecords] = useState(readStore("repayments"));
+  const [plans, setPlans] = useState(readStore("plans"));
+  const [assignments, setAssignments] = useState(readStore("subscriptions"));
+  const [customer, setCustomer] = useState("");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().slice(0,10));
+  const [time, setTime] = useState(new Date().toTimeString().slice(0,5));
+  const [method, setMethod] = useState("UPI");
+  const [upiId, setUpiId] = useState("");
+  const [bankLast4, setBankLast4] = useState("");
+  const [planName, setPlanName] = useState("");
+  const [planPrice, setPlanPrice] = useState("");
+  const [planDuration, setPlanDuration] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
+  const [assignEmail, setAssignEmail] = useState("");
+  const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const currentIcon = MENU.find(([name]) => name === active)?.[1] || LayoutDashboard;
+  const Icon = currentIcon;
+  const stats = useMemo(() => [
+    ["Total Customers", "—", Users], ["Total Orders", "—", ShoppingBag],
+    ["Total Revenue", "—", IndianRupee], ["Pending Repayments", String(records.length), Wallet]
+  ], [records.length]);
+
+  const addRepayment = (e) => {
+    e.preventDefault();
+    if (!customer.trim() || !amount || Number(amount) <= 0) { setNotice("Customer and a valid amount are required."); return; }
+    if (method === "UPI" && !upiId.trim()) { setNotice("Enter the UPI ID for this UPI repayment."); return; }
+    if (method === "Bank Transfer" && !/^\\d{4}$/.test(bankLast4)) { setNotice("Enter only the last 4 bank digits."); return; }
+    const next = [{ id: Date.now(), customer: customer.trim(), amount: Number(amount), date, time, method, upiId: method === "UPI" ? upiId.trim() : "", bankLast4: method === "Bank Transfer" ? bankLast4 : "" }, ...records];
+    setRecords(next); saveStore("repayments", next);
+    setCustomer(""); setAmount(""); setUpiId(""); setBankLast4(""); setNotice("Repayment record added to this Preview device. Customer sync needs the database connection.");
+  };
+  const addPlan = (e) => {
+    e.preventDefault();
+    if (!planName.trim() || !planPrice || Number(planPrice) < 0 || !planDuration || Number(planDuration) <= 0) { setNotice("Enter plan name, valid price and duration."); return; }
+    const next = [...plans, { id: Date.now(), name: planName.trim(), price: Number(planPrice), duration: Number(planDuration) }];
+    setPlans(next); saveStore("plans", next); setPlanName(""); setPlanPrice(""); setPlanDuration(""); setNotice("Plan saved in Preview on this device only.");
+  };
+  const activatePlan = (e) => {
+    e.preventDefault();
+    const plan = plans.find(p => String(p.id) === selectedPlan);
+    if (!plan || !assignEmail.trim()) { setNotice("Choose a plan and enter the customer's email."); return; }
+    const next = [{ id: Date.now(), email: assignEmail.trim(), plan: plan.name, status: "Preview activation" }, ...assignments];
+    setAssignments(next); saveStore("subscriptions", next); setAssignEmail(""); setNotice("Preview assignment saved on this device. It is not yet activated in the customer's live account.");
+  };
+  const row = (label, value) => <div className="admin-data-row"><span>{label}</span><b>{value}</b></div>;
+
+  return <div className="admin-shell">
+    <aside className="admin-sidebar">
+      <div className="admin-brand"><span className="admin-brand-icon"><ShieldCheck size={22}/></span><div><b>SRI AMIRTHAA</b><small>GROUPS 1252 · ADMIN</small></div></div>
+      <div className="admin-nav-label">ADMINISTRATION</div>
+      <nav className="admin-nav">{MENU.map(([name, MenuIcon]) => <button key={name} className={active===name?"active":""} onClick={()=>{setActive(name);setNotice("");}}><MenuIcon size={17}/><span>{name}</span>{active===name&&<ChevronRight size={15}/>}</button>)}</nav>
+      <button className="admin-logout" onClick={onSignOut}><LogOut size={17}/> Logout</button>
+    </aside>
+    <main className="admin-main">
+      <header className="admin-topbar"><div><span className="admin-kicker">SUPER ADMIN WORKSPACE</span><h1>{active}</h1></div><div className="admin-user"><span className="admin-online"/>Super Admin <small>{adminEmail || ""}</small></div></header>
+      <div className="admin-content">
+        {notice && <div className="admin-notice">{notice}</div>}
+        {active === "Dashboard Overview" && <>
+          <div className="admin-welcome"><div><span>CONTROL CENTRE</span><h2>Welcome, Super Admin</h2><p>Manage Sri Amirthaa Groups 1252 from one place.</p></div><ShieldCheck size={42}/></div>
+          <div className="admin-stats">{stats.map(([label,value,StatIcon])=><div className="admin-stat" key={label}><span><StatIcon size={18}/></span><b>{value}</b><small>{label}</small></div>)}</div>
+          <section className="admin-panel"><h3>Management Menu</h3><div className="admin-shortcuts">{MENU.slice(1).map(([name,MenuIcon])=><button key={name} onClick={()=>setActive(name)}><MenuIcon size={18}/><span>{name}</span><ChevronRight size={15}/></button>)}</div></section>
+        </>}
+        {active === "Repayments Management" && <section className="admin-panel">
+          <div className="admin-panel-heading"><div><h3>Repayment Records</h3><p>Admin upload · One-line record format</p></div><span className="admin-count">{records.length} records</span></div>
+          <form className="admin-form" onSubmit={addRepayment}>
+            <label>Customer Email / ID<input value={customer} onChange={e=>setCustomer(e.target.value)} placeholder="Customer email or ID" required/></label>
+            <label>Amount Sent (₹)<input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="Amount" required/></label>
+            <label>Date<input type="date" value={date} onChange={e=>setDate(e.target.value)} required/></label>
+            <label>Time<input type="time" value={time} onChange={e=>setTime(e.target.value)} required/></label>
+            <label>Payment Method<select value={method} onChange={e=>setMethod(e.target.value)}><option>UPI</option><option>Bank Transfer</option></select></label>
+            {method==="UPI"?<label>UPI ID<input value={upiId} onChange={e=>setUpiId(e.target.value)} placeholder="name@bank" required/></label>:<label>Bank Last 4 Digits<input inputMode="numeric" maxLength={4} value={bankLast4} onChange={e=>setBankLast4(e.target.value.replace(/\\D/g,"").slice(0,4))} placeholder="1234" required/></label>}
+            <button className="admin-primary"><Upload size={16}/> Add Repayment Record</button>
+          </form>
+          <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Amount Sent</th><th>Date</th><th>Time</th><th>Payment Method</th><th>UPI ID / Bank Last 4</th></tr></thead><tbody>{records.length?records.map(r=><tr key={r.id}><td>{r.customer}</td><td>₹{Number(r.amount).toLocaleString("en-IN",{minimumFractionDigits:2})}</td><td>{r.date}</td><td>{r.time}</td><td>{r.method}</td><td>{r.method==="UPI"?r.upiId:"•••• "+r.bankLast4}</td></tr>):<tr><td colSpan="6" className="admin-empty">No repayment records uploaded yet.</td></tr>}</tbody></table></div>
+          <p className="admin-footnote">UPI பதிவுக்கு UPI ID மட்டும்; Bank Transfer-க்கு கடைசி 4 இலக்கங்கள் மட்டும். இந்த Preview பதிவுகள் இந்த device-ல் மட்டுமே சேமிக்கப்படும்; customer account-க்கு பகிர Supabase database + access policies இணைக்கப்பட வேண்டும்.</p>
+        </section>}
+        {active === "Subscription Plan Management" && <div className="admin-stack">
+          <section className="admin-panel"><h3>Create Subscription Plan</h3><form className="admin-form" onSubmit={addPlan}><label>Plan Name<input value={planName} onChange={e=>setPlanName(e.target.value)} placeholder="Enter plan name" required/></label><label>Plan Price (₹)<input type="number" min="0" step="0.01" value={planPrice} onChange={e=>setPlanPrice(e.target.value)} placeholder="Price" required/></label><label>Duration (Days)<input type="number" min="1" step="1" value={planDuration} onChange={e=>setPlanDuration(e.target.value)} placeholder="Number of days" required/></label><button className="admin-primary"><Plus size={16}/> Save Plan</button></form>
+            <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Plan Name</th><th>Price</th><th>Duration</th></tr></thead><tbody>{plans.length?plans.map(p=><tr key={p.id}><td>{p.name}</td><td>₹{Number(p.price).toLocaleString("en-IN")}</td><td>{p.duration} days</td></tr>):<tr><td colSpan="3" className="admin-empty">No subscription plans created yet.</td></tr>}</tbody></table></div>
+          </section>
+          <section className="admin-panel"><h3>Activate Plan for Customer</h3><form className="admin-form" onSubmit={activatePlan}><label>Customer Email<input type="email" value={assignEmail} onChange={e=>setAssignEmail(e.target.value)} placeholder="customer@example.com" required/></label><label>Select Subscription Plan<select value={selectedPlan} onChange={e=>setSelectedPlan(e.target.value)} required><option value="">Choose a plan</option>{plans.map(p=><option key={p.id} value={p.id}>{p.name} · ₹{p.price} · {p.duration} days</option>)}</select></label><button className="admin-primary" disabled={!plans.length}><Crown size={16}/> Assign / Activate Plan</button></form>
+            <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>Customer Email</th><th>Plan</th><th>Status</th></tr></thead><tbody>{assignments.length?assignments.map(a=><tr key={a.id}><td>{a.email}</td><td>{a.plan}</td><td><span className="admin-preview-status">{a.status}</span></td></tr>):<tr><td colSpan="3" className="admin-empty">No customer plans assigned yet.</td></tr>}</tbody></table></div>
+            <p className="admin-footnote">இது Preview assignment மட்டுமே. Customer account-ல் உண்மையாக activate செய்ய Auth-linked customer records, subscription database, expiry handling மற்றும் RLS இணைப்பு அடுத்த backend கட்டத்தில் செய்யப்படும்.</p>
+          </section>
+        </div>}
+        {!["Dashboard Overview","Repayments Management","Subscription Plan Management"].includes(active) && <section className="admin-panel"><h3>{active}</h3><p className="admin-muted">இந்த management section-ன் செயல்பாடுகள் அடுத்த கட்டத்தில் அமைக்கப்படும். தற்போதைக்கு dashboard navigation மற்றும் layout தயாராக உள்ளது.</p></section>}
+      </div>
+      <footer className="admin-footer">Sri Amirthaa Groups 1252 <span>Admin workspace · Preview</span></footer>
+    </main>
+  </div>;
+}

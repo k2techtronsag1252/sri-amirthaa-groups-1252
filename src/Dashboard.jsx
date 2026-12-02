@@ -24,6 +24,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"", avatar:"", emailVerified:false }));
   const [accountRole, setAccountRole] = useState("customer");
   const [phoneStatus, setPhoneStatus] = useState("pending");
+  const [savedPhone, setSavedPhone] = useState("");
   const [phoneBusy, setPhoneBusy] = useState(false);
   const [phoneFeedback, setPhoneFeedback] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -36,6 +37,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       const { data: savedProfile, error: profileLoadError } = await supabase.from("profiles").select("phone,phone_verification_status").eq("id", user.id).maybeSingle();
       if (!profileLoadError && savedProfile) {
         setProfile(current => ({ ...current, phone: savedProfile.phone || "" }));
+        setSavedPhone(savedProfile.phone || "");
         setPhoneStatus(savedProfile.phone_verification_status || "pending");
       }
       const isBootstrapAdmin = user.id === "2034ef5d-b7d5-4c75-a3f0-cabd2f205006" && user.email?.toLowerCase() === "eprojects1252@gmail.com";
@@ -71,12 +73,12 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [passwordBusy, setPasswordBusy] = useState(false);
   const [passwordMessage, setPasswordMessage] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const saveProfile = (e) => { e.preventDefault(); const localProfile = { ...profile, phone: "" }; write("profile", localProfile); setProfile(current => ({ ...current, phone: "" })); setNotice("Profile details saved on this device. Phone number must be submitted separately for admin verification."); };
+  const saveProfile = (e) => { e.preventDefault(); const localProfile = { ...profile, phone: "" }; write("profile", localProfile); setNotice("Profile details saved on this device. Phone number must be submitted separately for admin verification."); };
   const submitPhoneVerification = async () => {
     setPhoneFeedback(""); setPhoneError("");
     const digits = String(profile.phone || "").replace(/\\D/g, "");
     if (digits.length < 10 || digits.length > 15) { setPhoneError("Enter a valid phone number (10 to 15 digits)."); return; }
-    if (phoneStatus === "pending" && !phoneError && phoneFeedback === "Request sent to Admin. Awaiting verification.") {
+    if (phoneStatus === "pending" && profile.phone === savedPhone && savedPhone) {
       setPhoneFeedback("Your request is already pending with Admin."); return;
     }
     setPhoneBusy(true);
@@ -85,6 +87,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       if (error) throw error;
       const updated = Array.isArray(data) ? data[0] : data;
       setPhoneStatus(updated?.phone_verification_status || "pending");
+      setSavedPhone(profile.phone);
       setPhoneFeedback("Request sent to Admin. Awaiting verification.");
     } catch (err) {
       setPhoneError(err.message || "Request failed. Please retry.");
@@ -134,7 +137,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const row = (name, description="") => <button className="action-row" key={name} onClick={()=>open(name)}><span><b>{name}</b>{description&&<small>{description}</small>}</span><ChevronRight size={18}/></button>;
   const content = () => {
     if(active==="Overview") return <>{card("Welcome to My User Dashboard",<><p className="muted">Manage your account, orders, payments and preferences from one place.</p><div className="overview-grid">{sections.filter(([n])=>n!=="Logout").map(([n,Icon])=><button className="overview-tile" key={n} onClick={()=>open(n)}><span className="tile-icon"><Icon size={19}/></span><b>{n}</b><ChevronRight size={16}/></button>)}</div></>)}</>;
-    if(active==="My Profile") return card("Personal details",<><div className="profile-identity">{profile.avatar?<img src={profile.avatar} alt="Google profile" className="profile-avatar"/>:<div className="profile-avatar profile-avatar-fallback">{(profile.name||profile.email||"U").slice(0,1).toUpperCase()}</div>}<div><strong>{profile.name || "Name not available"}</strong><div>{profile.email || "Email not available"}</div><span className={profile.emailVerified?"profile-verified":"profile-unverified"}>{profile.emailVerified?"✓ Google email verified":"Email verification pending"}</span></div></div><form onSubmit={saveProfile}><div className="form-grid">{field("Name","name")}{field("Age","age","number")}{field("Gender","gender")}{field("Email","email","email")}<label className="field"><span>Phone number</span><input type="tel" value={profile.phone||""} onChange={e=>{setProfile(p=>({...p,phone:e.target.value}));setPhoneFeedback("");setPhoneError("");}} placeholder="Enter mobile number" autoComplete="tel"/></label>{field("Address","address")}{field("Refer & Earn code","referral")}</div><div className="phone-verification-box"><div className="phone-verification-status"><span>Phone verification</span><strong className={"phone-request-status "+phoneStatus}>{phoneStatus==="pending"?"Pending":phoneStatus==="manual_verified"?"Manually verified":phoneStatus==="otp_verified"?"OTP verified":"Rejected"}</strong></div><button type="button" className="primary-btn phone-request-btn" onClick={submitPhoneVerification} disabled={phoneBusy||phoneStatus==="manual_verified"||phoneStatus==="otp_verified"}>{phoneBusy?"Sending request…":phoneStatus==="manual_verified"||phoneStatus==="otp_verified"?"Phone verified":phoneStatus==="pending"&&phoneFeedback.includes("Request sent")?"Request sent ✓":phoneStatus==="rejected"?"Resend verification request":"Send verification request"}</button>{phoneFeedback&&<p className="phone-request-feedback" role="status">{phoneFeedback}</p>}{phoneError&&<p className="security-error" role="alert">{phoneError}</p>}<small>Phone number is submitted to Admin for review. It is not marked verified until Admin approves it.</small></div><button className="primary-btn">Save other profile details</button></form></>);
+    if(active==="My Profile") return card("Personal details",<><div className="profile-identity">{profile.avatar?<img src={profile.avatar} alt="Google profile" className="profile-avatar"/>:<div className="profile-avatar profile-avatar-fallback">{(profile.name||profile.email||"U").slice(0,1).toUpperCase()}</div>}<div><strong>{profile.name || "Name not available"}</strong><div>{profile.email || "Email not available"}</div><span className={profile.emailVerified?"profile-verified":"profile-unverified"}>{profile.emailVerified?"✓ Google email verified":"Email verification pending"}</span></div></div><form onSubmit={saveProfile}><div className="form-grid">{field("Name","name")}{field("Age","age","number")}{field("Gender","gender")}{field("Email","email","email")}<label className="field"><span>Phone number</span><input type="tel" value={profile.phone||""} onChange={e=>{setProfile(p=>({...p,phone:e.target.value}));setPhoneFeedback("");setPhoneError("");}} placeholder="Enter mobile number" autoComplete="tel"/></label>{field("Address","address")}{field("Refer & Earn code","referral")}</div><div className="phone-verification-box"><div className="phone-verification-status"><span>Phone verification</span><strong className={"phone-request-status "+phoneStatus}>{phoneStatus==="pending"?"Pending":phoneStatus==="manual_verified"?"Manually verified":phoneStatus==="otp_verified"?"OTP verified":"Rejected"}</strong></div><button type="button" className="primary-btn phone-request-btn" onClick={submitPhoneVerification} disabled={phoneBusy||phoneStatus==="manual_verified"||phoneStatus==="otp_verified"||(phoneStatus==="pending"&&Boolean(savedPhone)&&profile.phone===savedPhone)}>{phoneBusy?"Sending request…":phoneStatus==="manual_verified"||phoneStatus==="otp_verified"?"Phone verified":phoneStatus==="pending"&&savedPhone&&profile.phone===savedPhone?"Request pending with Admin":phoneStatus==="rejected"?"Resend verification request":"Send verification request"}</button>{phoneFeedback&&<p className="phone-request-feedback" role="status">{phoneFeedback}</p>}{phoneError&&<p className="security-error" role="alert">{phoneError}</p>}<small>Phone number is submitted to Admin for review. It is not marked verified until Admin approves it.</small></div><button className="primary-btn">Save other profile details</button></form></>);
     if(active==="My Addresses") return card("Saved addresses",listEditor("addresses","Add a new address"));
     if(active==="My Orders") return card("Orders",<>{listEditor("orders","Add order reference")}<p className="muted">Order tracking will appear here when the order service is connected.</p></>);
     if(active==="My Wallet – 1252") return <>{card("1252 Wallet",<div className="balance"><span>Available balance</span><strong>₹0.00</strong><small>Wallet balance sync will activate with the wallet backend.</small></div>)}{card("Wallet services",<>{row("Gift Card","Buy a gift card or prepare a gift")}{row("1252's Pay Later","Eligibility, limits and dues")}</>)}</>;

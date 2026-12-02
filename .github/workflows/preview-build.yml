@@ -1,0 +1,28 @@
+name: Preview Build Verification
+
+on:
+  push:
+    branches:
+      - dashboard-react-build
+  pull_request:
+    branches:
+      - dashboard-react-build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Verify Vite production build
+        run: npm run build

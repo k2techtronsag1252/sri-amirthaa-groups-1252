@@ -1,4 +1,4 @@
-import React,{useRef,useState} from "react";
+import React,{useEffect,useRef,useState} from "react";
 import { UserRound, ShoppingBag, Cpu, Camera, Smartphone, Laptop, Monitor, Zap, Wrench, Sprout, House, Hammer, SmartphoneNfc, Coins } from "lucide-react";
 const services=[
 ["🛍️","E-commerce","Products, shopping and orders"],["✦","K² Techtron","Technology and digital solutions"],["◉","CCTV Installation","Security camera installation"],["▣","Mobile Service","Mobile repair and support"],["▱","Laptop Service","Laptop repair and maintenance"],["▤","Computer Service","Desktop and computer support"],["ϟ","Electrical","Electrical service enquiries"],["⌁","Plumbing","Plumbing service enquiries"],["❋","Agriculture","Agriculture products and services"],["⌂","Roofing","Roofing and fabrication services"],["▱","Carpentry","Carpentry and woodwork services"],["↗","Recharge","Recharge and payment services"]];
@@ -9,17 +9,19 @@ function SubscriptionRoller(){
   const fallback=Array.from({length:5},(_,i)=>({id:"sample-"+(i+1),name:"Plan "+(i+1),price:null,duration:null,creditLimit:"",description:"",benefits:[]}));
   const [plans,setPlans]=useState(()=>{try{const saved=JSON.parse(localStorage.getItem("1252-admin-plans")||"[]");return [...saved.slice(0,5),...fallback.slice(saved.length,5)];}catch{return fallback;}});
   const [active,setActive]=useState(2);
-  const [paused,setPaused]=useState(false);
+  const [inView,setInView]=useState(false);
+  const [hovered,setHovered]=useState(false);
+  const paused=inView||hovered;
   const sectionRef=useRef(null);
   const touchX=useRef(null);
   const touchY=useRef(null);
   useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem("1252-admin-plans")||"[]");setPlans([...saved.slice(0,5),...fallback.slice(saved.length,5)]);}catch{}},[]);
-  useEffect(()=>{const node=sectionRef.current;if(!node||!("IntersectionObserver" in window))return;const observer=new IntersectionObserver(entries=>setPaused(entries[0].isIntersecting&&entries[0].intersectionRatio>=0.3),{threshold:[0,.3,.6,1]});observer.observe(node);return()=>observer.disconnect();},[]);
+  useEffect(()=>{const node=sectionRef.current;if(!node||!("IntersectionObserver" in window))return;const observer=new IntersectionObserver(entries=>setInView(entries[0].isIntersecting&&entries[0].intersectionRatio>=0.3),{threshold:[0,.3,.6,1]});observer.observe(node);return()=>observer.disconnect();},[]);
   useEffect(()=>{if(paused)return;const timer=window.setInterval(()=>setActive(v=>(v+1)%5),3800);return()=>window.clearInterval(timer);},[paused]);
   const move=step=>setActive(v=>(v+step+5)%5);
   const onTouchStart=e=>{touchX.current=e.touches[0].clientX;touchY.current=e.touches[0].clientY;};
-  const onTouchEnd=e=>{if(touchX.current===null)return;const dx=e.changedTouches[0].clientX-touchX.current;const dy=e.changedTouches[0].clientY-touchY.current;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){move(dx<0?1:-1);setPaused(true);}touchX.current=null;touchY.current=null;};
-  return <section className="subscription-section" id="subscription-plans" ref={sectionRef} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)} onFocusCapture={()=>setPaused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false);}}>
+  const onTouchEnd=e=>{if(touchX.current===null)return;const dx=e.changedTouches[0].clientX-touchX.current;const dy=e.changedTouches[0].clientY-touchY.current;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){move(dx<0?1:-1);}touchX.current=null;touchY.current=null;};
+  return <section className="subscription-section" id="subscription-plans" ref={sectionRef} onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setHovered(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setHovered(false);}}>
     <div className="subscription-heading"><span className="subscription-eyebrow">SRI AMIRTHAA GROUPS 1252</span><h2>Choose Your Subscription Plan</h2><p>More value, more possibilities — explore the plan that fits you.</p></div>
     <div className="subscription-stage" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label="Subscription plans carousel"><div className="subscription-stack">
       {plans.map((plan,i)=>{const offset=(i-active+5)%5;const position=["active","front-left","front-right","back-left","back-right"][offset];const benefits=Array.isArray(plan.benefits)?plan.benefits.filter(Boolean):[];return <article key={plan.id||i} className={"subscription-plan-card "+position} aria-hidden={position!=="active"} style={{"--plan-accent":["#65b88c","#6baee8","#a88ae2","#d5aa69","#65bfc0"][i]}}>
@@ -31,7 +33,7 @@ function SubscriptionRoller(){
       </article>;})}
     </div></div>
     <div className="subscription-controls"><button type="button" onClick={()=>move(-1)} aria-label="Previous subscription plan">‹</button><div className="subscription-indicators">{plans.map((p,i)=><button type="button" key={p.id||i} className={i===active?"current":""} onClick={()=>setActive(i)} aria-label={"Show plan "+(i+1)}/>)}</div><button type="button" onClick={()=>move(1)} aria-label="Next subscription plan">›</button></div>
-    <div className="subscription-state">{paused?"Auto slide paused while viewing — swipe or use arrows":"Auto slide is running"}</div>
+    <div className="subscription-state">{inView?"Auto slide paused while this section is in view — swipe or use arrows":hovered?"Auto slide paused — use arrows or swipe":"Auto slide runs when the section is off-screen"}</div>
   </section>;
 }
 

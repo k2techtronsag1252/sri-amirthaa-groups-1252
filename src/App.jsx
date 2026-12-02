@@ -21,6 +21,9 @@ export default function App() {
       if ((current === "/dashboard" || current.startsWith("/dashboard/")) && !signedIn) {
         window.history.replaceState({}, "", "/auth");
         setPath("/auth");
+      } else if (current.startsWith("/auth") && signedIn) {
+        window.history.replaceState({}, "", "/dashboard");
+        setPath("/dashboard");
       }
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {

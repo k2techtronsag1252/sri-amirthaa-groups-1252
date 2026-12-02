@@ -25,7 +25,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [accountRole, setAccountRole] = useState("customer");
   useEffect(() => {
     let active = true;
-    supabase.auth.getUser().then(({ data, error }) => {
+    supabase.auth.getUser().then(async ({ data, error }) => {
       if (!active || error || !data?.user) return;
       const user = data.user;
       const metadata = user.user_metadata || {};

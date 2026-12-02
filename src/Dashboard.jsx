@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { supabase } from "./supabase.js";
 import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LogIn } from "lucide-react";
 
 const sections = [
@@ -16,7 +17,7 @@ function App() {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
-  const signOut = async () => { const { supabase } = await import("./supabase.js"); await supabase.auth.signOut(); window.location.assign("/"); };
+  const signOut = async () => { await supabase.auth.signOut(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"" }));
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");

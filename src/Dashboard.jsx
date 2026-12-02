@@ -30,8 +30,8 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       const user = data.user;
       const metadata = user.user_metadata || {};
       const isBootstrapAdmin = user.id === "2034ef5d-b7d5-4c75-a3f0-cabd2f205006" && user.email?.toLowerCase() === "eprojects1252@gmail.com";
-      if (user.app_metadata?.role === "super_admin") {
-        setAccountRole("super_admin");
+      if (["super_admin","staff"].includes(user.app_metadata?.role)) {
+        setAccountRole(user.app_metadata.role);
       } else if (isBootstrapAdmin) {
         const { data: activation, error: activationError } = await supabase.functions.invoke("bootstrap-super-admin", { method: "POST" });
         if (!activationError && activation?.success && activation?.role === "super_admin") {
@@ -146,7 +146,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
     if(["Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy","About Us","De-activate my Account","Delete my Account"].includes(active)) return card(active,<p className="muted">This information page will be published after the official policy content is approved.</p>);
     return card(active,<p className="muted">This section is ready for its service integration.</p>);
   };
-  if (accountRole === "super_admin") return <AdminDashboard onSignOut={signOut} adminEmail={profile.email} />;
+  if (["super_admin","staff"].includes(accountRole)) return <AdminDashboard onSignOut={signOut} adminEmail={profile.email} />;
   return <div className="app-shell">
     <aside className={"dash-sidebar "+(expanded?"dash-expanded":"")} onTouchStart={handleSidebarTouchStart} onTouchEnd={handleSidebarTouchEnd}>
       <button className="dash-toggle" title="Expand sidebar" onClick={()=>setExpanded(v=>!v)}><PanelLeft size={20}/></button>

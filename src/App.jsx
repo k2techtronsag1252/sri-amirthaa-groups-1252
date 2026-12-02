@@ -33,14 +33,35 @@ function OAuthCallback({onSuccess}) {
         const hashParams=new URLSearchParams(url.hash.replace(/^#/,""));
         const providerError=url.searchParams.get("error_description")||url.searchParams.get("error")||hashParams.get("error_description")||hashParams.get("error");
         if(providerError) throw new Error(providerError);
+
+        let session=null;
         const code=url.searchParams.get("code");
         if(code) {
-          const {error}=await supabase.auth.exchangeCodeForSession(code);
+          const {data,error}=await supabase.auth.exchangeCodeForSession(code);
           if(error) throw error;
+          session=data?.session||null;
+        } else {
+          const access_token=hashParams.get("access_token");
+          const refresh_token=hashParams.get("refresh_token");
+          if(access_token&&refresh_token) {
+            const {data,error}=await supabase.auth.setSession({access_token,refresh_token});
+            if(error) throw error;
+            session=data?.session||null;
+          }
         }
-        const {data,error}=await supabase.auth.getSession();
-        if(error) throw error;
-        if(!data.session) throw new Error("Google sign-in returned without an active session. Please try again.");
+
+        if(!session) {
+          const {data,error}=await supabase.auth.getSession();
+          if(error) throw error;
+          session=data?.session||null;
+        }
+        if(!session) {
+          const hasCode=Boolean(code);
+          const hasHashTokens=Boolean(hashParams.get("access_token")&&hashParams.get("refresh_token"));
+          throw new Error(hasCode||hasHashTokens
+            ? "Google returned successfully, but the session could not be restored. Please retry once."
+            : "Google returned without an authorization code or session. The callback URL did not contain login credentials.");
+        }
         window.history.replaceState({}, "", "/auth/callback");
         if(live) onSuccess();
       } catch(e) {

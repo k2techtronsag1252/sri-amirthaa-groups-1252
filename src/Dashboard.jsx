@@ -29,7 +29,20 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
       if (!active || error || !data?.user) return;
       const user = data.user;
       const metadata = user.user_metadata || {};
-      setAccountRole(user.app_metadata?.role === "super_admin" ? "super_admin" : "customer");
+      const isBootstrapAdmin = user.id === "2034ef5d-b7d5-4c75-a3f0-cabd2f205006" && user.email?.toLowerCase() === "eprojects1252@gmail.com";
+      if (user.app_metadata?.role === "super_admin") {
+        setAccountRole("super_admin");
+      } else if (isBootstrapAdmin) {
+        const { data: activation, error: activationError } = await supabase.functions.invoke("bootstrap-super-admin", { method: "POST" });
+        if (!activationError && activation?.success && activation?.role === "super_admin") {
+          setAccountRole("super_admin");
+        } else {
+          console.error("Initial Super Admin activation did not complete:", activationError || activation);
+          setAccountRole("customer");
+        }
+      } else {
+        setAccountRole("customer");
+      }
       setProfile(current => ({
         ...current,
         name: metadata.full_name || metadata.name || current.name || user.email?.split("@")[0] || "",

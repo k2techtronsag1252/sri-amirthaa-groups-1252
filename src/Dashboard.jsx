@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
-import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft } from "lucide-react";
+import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LockKeyhole, KeyRound, Mail } from "lucide-react";
 
 const sections = [
   ["My Profile", UserRound], ["My Addresses", MapPin], ["My Orders", Package],
@@ -39,7 +39,49 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   }, []);
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");
+  const [passwordSet, setPasswordSet] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const saveProfile = (e) => { e.preventDefault(); write("profile", profile); setNotice("Profile saved on this device."); };
+  const savePassword = async (e) => {
+    e.preventDefault();
+    setPasswordMessage(""); setPasswordError("");
+    if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || !/[0-9]/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+      setPasswordError("Use at least 8 characters with uppercase, lowercase, number and special character."); return;
+    }
+    if (newPassword !== confirmPassword) { setPasswordError("New password and confirmation do not match."); return; }
+    setPasswordBusy(true);
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError || !user) throw userError || new Error("Please sign in again.");
+      if (passwordSet) {
+        if (!currentPassword) throw new Error("Enter your current password.");
+        if (!user.email) throw new Error("Current-password verification is unavailable for this account. Use Forgot Password recovery.");
+        const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
+        if (verifyError) throw new Error("Current password is incorrect.");
+      }
+      const { error } = await supabase.auth.updateUser({ password: newPassword, data: { password_set: true } });
+      if (error) throw error;
+      setPasswordSet(true); setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
+      setPasswordMessage(passwordSet ? "Password updated successfully." : "Password created successfully.");
+    } catch (err) { setPasswordError(err.message || "Could not update password. Please try again."); }
+    finally { setPasswordBusy(false); }
+  };
+  const sendPasswordReset = async () => {
+    setPasswordMessage(""); setPasswordError("");
+    if (!profile.email) { setPasswordError("A verified email address is required for password recovery."); return; }
+    setPasswordBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(profile.email, { redirectTo: window.location.origin + "/auth/reset-password" });
+      if (error) throw error;
+      setPasswordMessage("Password reset link sent. Check your email inbox and spam folder.");
+    } catch (err) { setPasswordError(err.message || "Could not send password reset email."); }
+    finally { setPasswordBusy(false); }
+  };
   const addItem = (key, value) => { if (!value.trim()) return; const next={...items,[key]:[...(items[key]||[]),value.trim()]}; setItems(next); write("items",next); setNotice("Saved."); };
   const removeItem = (key, index) => { const next={...items,[key]:(items[key]||[]).filter((_,i)=>i!==index)}; setItems(next); write("items",next); };
   const open = (name) => { setActive(name); setMobileOpen(false); setNotice(""); };
@@ -69,7 +111,21 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
     if(active==="Notifications") return card("Notifications",<div className="empty-state"><Bell size={24}/><b>You’re all caught up</b><span>New account updates will appear here.</span></div>);
     if(active==="Help & Support") return card("Help & Support",<>{row("FAQ")}{row("Contact Support")}</>);
     if(active==="FAQ"||active==="Contact Support") return card(active,<p className="muted">Support content and contact channels will be published here.</p>);
-    if(active==="Settings") return card("Settings & account controls",<>{["FAQ","Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy","About Us","De-activate my Account","Delete my Account"].map(n=>row(n))}</>);
+    if(active==="Settings") return card("Settings & account controls",<>{row("Security","Set or change your password and recover access")}{["FAQ","Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy","About Us","De-activate my Account","Delete my Account"].map(n=>row(n))}</>);
+    if(active==="Security") return card("Password & account security",<div className="security-panel">
+      <div className="security-status"><span className="security-status-icon"><ShieldCheck size={20}/></span><div><b>Password status</b><small>{passwordSet ? "A password is configured for this account." : "No password is set yet. Create one to sign in with your email and password."}</small></div><strong className={passwordSet?"security-ready":"security-pending"}>{passwordSet?"Set":"Not set"}</strong></div>
+      <form className="security-form" onSubmit={savePassword}>
+        <h4><KeyRound size={17}/>{passwordSet?"Change Password":"Set Password"}</h4>
+        {passwordSet && <label>Current password<input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} autoComplete="current-password" required/></label>}
+        <label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} autoComplete="new-password" minLength={8} required/></label>
+        <label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} autoComplete="new-password" minLength={8} required/></label>
+        <p className="security-hint">At least 8 characters, including uppercase, lowercase, a number and a special character.</p>
+        <button className="primary-btn" disabled={passwordBusy}>{passwordBusy?"Please wait…":passwordSet?"Update Password":"Create Password"}</button>
+      </form>
+      <div className="security-recovery"><div><b><Mail size={16}/> Forgot Password?</b><small>Send a secure password-reset link to {profile.email || "your registered email"}.</small></div><button className="secondary-btn" type="button" onClick={sendPasswordReset} disabled={passwordBusy}>Send Reset Link</button></div>
+      {passwordError&&<p className="security-error" role="alert">{passwordError}</p>}
+      {passwordMessage&&<p className="security-success" role="status">{passwordMessage}</p>}
+    </div>);
     if(active==="About & Legal") return card("About Sri Amirthaa Groups 1252",<>{["About Us","Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy"].map(n=>row(n))}</>);
     if(["Terms & Conditions","Legal Policies","Privacy Policy","Affiliate Policy","Return Policy","Refund Policy","About Us","De-activate my Account","Delete my Account"].includes(active)) return card(active,<p className="muted">This information page will be published after the official policy content is approved.</p>);
     return card(active,<p className="muted">This section is ready for its service integration.</p>);

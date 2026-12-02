@@ -14,4 +14,4 @@
 .side-item:hover,.side-logo:hover,.side-avatar:hover{background:#e7f7ef;color:#286c51}
 .side-item:active{transform:scale(.96)}
 .side-last{margin-top:2px}
-@media(max-width:760px){.home-sidebar{left:7px;top:50%;width:48px;padding:8px 3px;border-radius:18px;gap:3px}.home-sidebar.expanded{width:174px}.side-logo,.side-avatar,.side-item{width:40px;height:38px;min-height:38px}.home-main{padding-left:58px;padding-right:13px}.home-header{padding-left:60px}}
+@media(max-width:760px){.home-sidebar{left:7px;top:50%;width:48px;padding:8px 3px;border-radius:18px;gap:3px}.home-sidebar.expanded{width:174px}.side-logo,.side-avatar,.side-item{width:40px;height:38px;min-height:38px}}

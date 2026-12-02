@@ -3,7 +3,13 @@ import Dashboard from "./Dashboard.jsx";
 import HomePage from "./HomePage.jsx";
 import AuthPage from "./AuthPage.jsx";
 import { supabase } from "./supabase.js";
-import "./home.css";\n\nfunction OAuthCallback({onSuccess}) {\n  const [message,setMessage]=React.useState("Google sign-in complete. Opening your dashboard…");\n  React.useEffect(()=>{let live=true; (async()=>{try{const code=new URLSearchParams(window.location.search).get("code");if(code){const {error}=await supabase.auth.exchangeCodeForSession(window.location.href);if(error)throw error;}const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data.session){if(live)onSuccess();}else{throw new Error("Google returned without an active session. Please try again.");}}catch(e){if(live)setMessage(e.message||"Google sign-in could not be completed.");}})();return()=>{live=false}},[onSuccess]);\n  return <div className="auth-loading">{message}</div>;\n}
+import "./home.css";
+
+function OAuthCallback({onSuccess}) {
+  const [message,setMessage]=React.useState("Google sign-in complete. Opening your dashboard…");
+  React.useEffect(()=>{let live=true; (async()=>{try{const code=new URLSearchParams(window.location.search).get("code");if(code){const {error}=await supabase.auth.exchangeCodeForSession(window.location.href);if(error)throw error;}const {data,error}=await supabase.auth.getSession();if(error)throw error;if(data.session){if(live)onSuccess();}else{throw new Error("Google returned without an active session. Please try again.");}}catch(e){if(live)setMessage(e.message||"Google sign-in could not be completed.");}})();return()=>{live=false}},[onSuccess]);
+  return <div className="auth-loading">{message}</div>;
+}
 
 export default function App() {
   const [path, setPath] = React.useState(window.location.pathname);

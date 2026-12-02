@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "./supabase.js";
 import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LogIn } from "lucide-react";
 
@@ -18,7 +18,23 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const signOut = async () => { await supabase.auth.signOut(); window.location.assign("/"); };
-  const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"" }));
+  const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"", avatar:"", emailVerified:false }));
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!active || error || !data?.user) return;
+      const user = data.user;
+      const metadata = user.user_metadata || {};
+      setProfile(current => ({
+        ...current,
+        name: current.name || metadata.full_name || metadata.name || user.email?.split("@")[0] || "",
+        email: user.email || current.email,
+        avatar: metadata.avatar_url || metadata.picture || current.avatar || "",
+        emailVerified: Boolean(user.email_confirmed_at)
+      }));
+    });
+    return () => { active = false; };
+  }, []);
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");
   const visible = useMemo(() => sections.filter(([name]) => name.toLowerCase().includes(query.toLowerCase())), [query]);
@@ -32,7 +48,7 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   const row = (name, description="") => <button className="action-row" key={name} onClick={()=>open(name)}><span><b>{name}</b>{description&&<small>{description}</small>}</span><ChevronRight size={18}/></button>;
   const content = () => {
     if(active==="Overview") return <>{card("Welcome to My User Dashboard",<><p className="muted">Manage your account, orders, payments and preferences from one place.</p><div className="overview-grid">{sections.filter(([n])=>n!=="Logout").map(([n,Icon])=><button className="overview-tile" key={n} onClick={()=>open(n)}><span className="tile-icon"><Icon size={19}/></span><b>{n}</b><ChevronRight size={16}/></button>)}</div></>)}</>;
-    if(active==="My Profile") return card("Personal details",<form onSubmit={saveProfile}><div className="form-grid">{field("Name","name")}{field("Age","age","number")}{field("Gender","gender")}{field("Email","email","email")}{field("Phone number","phone","tel")}{field("Address","address")}{field("Refer & Earn code","referral")}</div><button className="primary-btn">Save profile</button></form>);
+    if(active==="My Profile") return card("Personal details",<><div className="profile-identity">{profile.avatar?<img src={profile.avatar} alt="Google profile" className="profile-avatar"/>:<div className="profile-avatar profile-avatar-fallback">{(profile.name||profile.email||"U").slice(0,1).toUpperCase()}</div>}<div><strong>{profile.name || "Name not available"}</strong><div>{profile.email || "Email not available"}</div><span className={profile.emailVerified?"profile-verified":"profile-unverified"}>{profile.emailVerified?"✓ Google email verified":"Email verification pending"}</span></div></div><form onSubmit={saveProfile}><div className="form-grid">{field("Name","name")}{field("Age","age","number")}{field("Gender","gender")}{field("Email","email","email")}{field("Phone number","phone","tel")}{field("Address","address")}{field("Refer & Earn code","referral")}</div><button className="primary-btn">Save profile</button></form></>);
     if(active==="My Addresses") return card("Saved addresses",listEditor("addresses","Add a new address"));
     if(active==="My Orders") return card("Orders",<>{listEditor("orders","Add order reference")}<p className="muted">Order tracking will appear here when the order service is connected.</p></>);
     if(active==="My Wallet – 1252") return <>{card("1252 Wallet",<div className="balance"><span>Available balance</span><strong>₹0.00</strong><small>Wallet balance sync will activate with the wallet backend.</small></div>)}{card("Wallet services",<>{row("Gift Card","Buy a gift card or prepare a gift")}{row("1252's Pay Later","Eligibility, limits and dues")}</>)}</>;

@@ -166,8 +166,19 @@ function App({ onSignIn = () => window.location.assign('/auth') }) {
   </div>;
 }
 function RepaymentsPanel(){
-  const [records]=useState(()=>{try{return JSON.parse(localStorage.getItem("1252-dash-react-repayments")||"[]")}catch{return []}});
-  return <div className="repayments-panel"><p className="muted">ஒவ்வொரு repayment-மும் ஒரே வரியில் முழு விவரத்துடன் காட்டப்படும்.</p><div className="repayments-table-wrap"><table className="repayments-table"><thead><tr><th>Amount</th><th>Date</th><th>Time</th><th>Payment method</th><th>UPI ID / Bank last 4 digits</th></tr></thead><tbody>{records.length?records.map((r,i)=><tr key={r.createdAt||i}><td>₹{Number(r.amount).toLocaleString("en-IN",{minimumFractionDigits:2})}</td><td>{r.date}</td><td>{r.time}</td><td>{r.method}</td><td>{r.method==="UPI"?r.upiId:"•••• "+r.bankLast4}</td></tr>):<tr><td colSpan="5" className="repayments-empty">No repayment records available yet.</td></tr>}</tbody></table></div><p className="muted">UPI payment என்றால் UPI ID; Bank transfer என்றால் கடைசி 4 இலக்கங்கள் மட்டும் காட்டப்படும். Actual payment records backend/payment gateway இணைக்கப்பட்ட பிறகு இங்கே வரும்.</p></div>;
+  const [records,setRecords]=useState([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let alive=true;
+    supabase.from("admin_payment_records").select("id,amount,payment_date,payment_time,method,upi_id,bank_last4").order("payment_date",{ascending:false}).then(({data,error})=>{
+      if(!alive)return;
+      if(error)setError(error.message);else setRecords(data||[]);
+      setLoading(false);
+    });
+    return ()=>{alive=false;};
+  },[]);
+  return <div className="repayments-panel"><p className="muted">நிர்வாகம் உங்கள் account-க்கு சேர்த்த repayment பதிவுகள் இங்கே காட்டப்படும்.</p>{error&&<p className="security-error">{error}</p>}<div className="repayments-table-wrap"><table className="repayments-table"><thead><tr><th>Amount</th><th>Date</th><th>Time</th><th>Payment method</th><th>UPI ID / Bank last 4 digits</th></tr></thead><tbody>{loading?<tr><td colSpan="5" className="repayments-empty">Loading repayment records…</td></tr>:records.length?records.map(r=><tr key={r.id}><td>₹{Number(r.amount).toLocaleString("en-IN",{minimumFractionDigits:2})}</td><td>{r.payment_date}</td><td>{String(r.payment_time||"").slice(0,5)}</td><td>{r.method}</td><td>{r.method==="UPI"?r.upi_id:"•••• "+r.bank_last4}</td></tr>):<tr><td colSpan="5" className="repayments-empty">No repayment records available yet.</td></tr>}</tbody></table></div><p className="muted">UPI பதிவில் UPI ID மட்டும்; Bank transfer-ல் கடைசி 4 இலக்கங்கள் மட்டும் காட்டப்படும்.</p></div>;
 }
 function ListEditor({items,onAdd,onRemove,label}) {
   const [value,setValue]=useState("");

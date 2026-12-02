@@ -62,6 +62,7 @@ export default function App() {
   };
 
   if (!authReady) return <div className="auth-loading">Sri Amirthaa Groups 1252</div>;
+  if (path === "/auth/callback") return <OAuthCallback onSuccess={() => go("/dashboard")} />;
   if (path === "/auth" || path.startsWith("/auth/")) {
     return <AuthPage onBack={() => go("/")} />;
   }

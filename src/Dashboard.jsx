@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, UserRound, MapPin, Package, Wallet, CreditCard, Heart, ShoppingCart, TicketPercent, Gift, Sprout, Bell, Headset, Settings, Info, Search, ChevronRight, LogOut, Menu, X, Plus, Trash2, ArrowLeft, ShieldCheck, PanelLeft, LogIn } from "lucide-react";
 
 const sections = [
   ["My Profile", UserRound], ["My Addresses", MapPin], ["My Orders", Package],
   ["My Wallet – 1252", Wallet], ["My Payments", CreditCard], ["Wishlist & Saved Items", Heart],
   ["My Cart", ShoppingCart], ["Offers & Coupons", TicketPercent], ["Refer & Earn", Gift],
   ["Grow & Earn with Us", Sprout], ["Notifications", Bell], ["Help & Support", Headset],
-  ["Settings", Settings], ["About & Legal", Info], ["Logout", LogOut]
+  ["Settings", Settings], ["About & Legal", Info]
 ];
 const storageKey = "1252-dash-react-";
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(storageKey + key)) ?? fallback; } catch { return fallback; } };
@@ -14,11 +14,11 @@ const write = (key, value) => localStorage.setItem(storageKey + key, JSON.string
 function App() {
   const [active, setActive] = useState("Overview");
   const [query, setQuery] = useState("");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);\n  const [expanded, setExpanded] = useState(true);\n  const signOut = () => { Object.keys(localStorage).filter(k => /^sb-.*-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); sessionStorage.clear(); window.location.assign("/"); };
   const [profile, setProfile] = useState(() => read("profile", { name:"", age:"", gender:"", email:"", phone:"", address:"", referral:"" }));
   const [items, setItems] = useState(() => read("items", {}));
   const [notice, setNotice] = useState("");
-  const visible = useMemo(() => sections.filter(([name]) => name !== "Logout" && name.toLowerCase().includes(query.toLowerCase())), [query]);
+  const visible = useMemo(() => sections.filter(([name]) => name.toLowerCase().includes(query.toLowerCase())), [query]);
   const saveProfile = (e) => { e.preventDefault(); write("profile", profile); setNotice("Profile saved on this device."); };
   const addItem = (key, value) => { if (!value.trim()) return; const next={...items,[key]:[...(items[key]||[]),value.trim()]}; setItems(next); write("items",next); setNotice("Saved."); };
   const removeItem = (key, index) => { const next={...items,[key]:(items[key]||[]).filter((_,i)=>i!==index)}; setItems(next); write("items",next); };
@@ -36,9 +36,9 @@ function App() {
     if(active==="Gift Card") return card("Gift Card",<><p className="muted">Gift card preview. Payments and delivery are not enabled yet.</p>{row("Buy Gift Card")}{row("Gift Gift Card")}</>);
     if(active==="Buy Gift Card"||active==="Gift Gift Card") return card(active,<p className="muted">This feature will be connected to the secure payment and gift-card service.</p>);
     if(active==="1252's Pay Later") return card(active,<><p className="muted">Pay Later eligibility, limits and dues will appear here after activation.</p><div className="status-line">Account status <b>Not activated</b></div></>);
-    if(active==="My Payments") return card("Payment methods & history",<>{["Credit card payments","Bank details","UPI details","Payments History","Refunds","Cancellations"].map(n=>row(n))}</>);
+    if(active==="My Payments") return card("Payment methods & history",<>{["Credit card payments","Bank details","UPI details","Payments History","Refunds","Cancellations","Daily Repayments"].map(n=>row(n))}</>);
     if(["Credit card payments","Bank details","UPI details"].includes(active)) return card(active,<><p className="muted">Payment details are not collected in this preview. Never enter a full card number or CVV here.</p><div className="status-line">Secure payment integration <b>Pending</b></div></>);
-    if(["Payments History","Refunds","Cancellations"].includes(active)) return card(active,<><ListEditor items={items[active]||[]} onAdd={v=>addItem(active,v)} onRemove={i=>removeItem(active,i)} label="Add reference or request"/><p className="muted">Preview entries only; no transaction is confirmed.</p></>);
+    if(["Payments History","Refunds","Cancellations","Daily Repayments"].includes(active)) return card(active,<><ListEditor items={items[active]||[]} onAdd={v=>addItem(active,v)} onRemove={i=>removeItem(active,i)} label="Add reference or request"/><p className="muted">Preview entries only; no transaction is confirmed.</p></>);
     if(active==="Wishlist & Saved Items") return card("Saved products",listEditor("wishlist","Add a product"));
     if(active==="My Cart") return card("Shopping cart",listEditor("cart","Add a product"));
     if(active==="Offers & Coupons") return card("Offers and coupon codes",listEditor("coupons","Add a coupon code"));

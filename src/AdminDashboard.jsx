@@ -33,8 +33,9 @@ export default function AdminDashboard({ onSignOut, adminEmail }) {
   const [verificationBusy, setVerificationBusy] = useState("");
   const updatePhoneVerification = async (profile, status) => {
     const labels = { manual_verified: "Manually Verified", rejected: "Rejected", pending: "Pending" };
-    const note = status === "manual_verified" ? (window.prompt("Verification note (optional):", "Phone number checked by admin/staff") || "") : status === "rejected" ? (window.prompt("Reason for rejection (optional):", "") || "") : "";
-    if (status !== "pending" && note === null) return;
+    const promptResult = status === "manual_verified" ? window.prompt("Verification note (optional):", "Phone number checked by admin/staff") : status === "rejected" ? window.prompt("Reason for rejection (optional):", "") : "";
+    if (promptResult === null) return;
+    const note = promptResult || "";
     setVerificationBusy(profile.id);
     const { data, error } = await supabase.rpc("admin_set_phone_verification", {
       p_customer_id: profile.id, p_status: status, p_note: note
